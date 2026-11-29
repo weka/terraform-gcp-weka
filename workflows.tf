@@ -58,6 +58,15 @@ resource "google_workflows_workflow" "scale_down" {
           auth:
             type: OIDC
       result: TransientResult
+  - tag_replacements:
+      call: http.post
+      args:
+          url: ${local.internal_function_uri}
+          query:
+            action: tag_replacements
+          body: $${ScaleResult.body}
+          auth:
+            type: OIDC
   - returnOutput:
       return: $${TransientResult}
 EOF

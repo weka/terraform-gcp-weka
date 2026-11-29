@@ -197,6 +197,17 @@ variable "cluster_size" {
   }
 }
 
+variable "max_concurrent_replacements" {
+  type        = number
+  description = "Maximum number of backend instances created at a time to replace backends that WEKA refuses to deactivate because the remaining capacity cannot hold the filesystems. Set to 0 to disable."
+  default     = 1
+
+  validation {
+    condition     = var.max_concurrent_replacements >= 0
+    error_message = "max_concurrent_replacements must be greater than or equal to 0."
+  }
+}
+
 variable "subnets_range" {
   type        = list(string)
   description = "List of subnet CIDRs to create for the cluster, one per NIC. The count must equal the NICs the machine type attaches (one per container plus one for management), which is 4, 7 or 10 for the supported types. Leave empty when supplying existing subnets through subnets_name."

@@ -22,6 +22,7 @@ import (
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/resize"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/scale_up"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/status"
+	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/tag_replacements"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/terminate"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/terminate_cluster"
 	clusterizeCommon "github.com/weka/go-cloud-lib/clusterize"
@@ -120,6 +121,8 @@ func CloudInternal(w http.ResponseWriter, r *http.Request) {
 		Transient(w, r)
 	case "scale_up":
 		ScaleUp(w, r)
+	case "tag_replacements":
+		TagReplacements(w, r)
 	default:
 		respondWithText(w, "Unknown action: %s", action)
 	}
@@ -441,6 +444,16 @@ func ScaleUp(w http.ResponseWriter, r *http.Request) {
 	backendsNumber := len(backends)
 	log.Info().Msgf("Number of backends is: %d", backendsNumber)
 
+	replacing := 0
+	for _, backend := range backends {
+		if _, ok := backend.Labels[common.WekaReplaceLabelKey]; ok {
+			replacing++
+		}
+	}
+	maxConcurrentReplacements, _ := strconv.Atoi(os.Getenv("MAX_CONCURRENT_REPLACEMENTS"))
+	replacing = min(replacing, maxConcurrentReplacements)
+	log.Info().Msgf("Number of backends being replaced is: %d", replacing)
+
 	state, err := common.GetClusterState(ctx, bucket, stateObject)
 	if err != nil {
 		err = fmt.Errorf("failed getting cluster state: %w", err)
@@ -453,8 +466,8 @@ func ScaleUp(w http.ResponseWriter, r *http.Request) {
 	var createdInstances []string
 
 	currentTime := time.Now().UTC().Format("20060102150405")
-	if backendsNumber < state.DesiredSize {
-		for i := backendsNumber; i < state.DesiredSize; i++ {
+	if backendsNumber < state.DesiredSize+replacing {
+		for i := backendsNumber; i < state.DesiredSize+replacing; i++ {
 			instanceName := fmt.Sprintf("%s-%s%03d", clusterName, currentTime, i)
 			log.Info().Msgf("creating new backend instance: %s", instanceName)
 			if err := scale_up.CreateBackendInstance(ctx, project, zone, backendTemplate, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl); err != nil {
@@ -577,6 +590,26 @@ func Terminate(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("Writing terminate result")
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(terminateResponse)
+}
+
+func TagReplacements(w http.ResponseWriter, r *http.Request) {
+	project := os.Getenv("PROJECT")
+	zone := os.Getenv("ZONE")
+	clusterName := os.Getenv("CLUSTER_NAME")
+
+	var scaleResponse protocol.ScaleResponse
+	if err := json.NewDecoder(r.Body).Decode(&scaleResponse); err != nil {
+		failedDecodingReqBody(w, err)
+		return
+	}
+
+	tagged, err := tag_replacements.TagReplacements(r.Context(), project, zone, clusterName, scaleResponse.FailedToDeactivate)
+	if err != nil {
+		log.Error().Err(err).Send()
+		respondWithErr(w, err, http.StatusBadRequest)
+		return
+	}
+	respondWithText(w, "instances to replace (%d): [%s]", len(tagged), strings.Join(tagged, ","))
 }
 
 func Transient(w http.ResponseWriter, r *http.Request) {
