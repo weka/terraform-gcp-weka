@@ -31,6 +31,7 @@ const (
 
 	WekaClusterLabelKey    = "weka_cluster_name"
 	WekaProtocolGwLabelKey = "weka_protocol_gateway"
+	WekaReplaceLabelKey    = "weka_replace"
 
 	NfsInterfaceGroupPortKey   = "nfs_interface_group_port"
 	NfsInterfaceGroupPortValue = "ready"

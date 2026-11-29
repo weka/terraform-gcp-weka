@@ -24,6 +24,7 @@ cloud-functions/
 │   ├── scale_up/            # Add nodes to cluster
 │   ├── scale_down/          # Remove nodes from cluster (via go-cloud-lib)
 │   ├── status/              # Check cluster status
+│   ├── tag_replacements/    # Label backends scale down couldn't deactivate for capacity; scale_up replaces them
 │   ├── terminate/           # Stop/terminate nodes
 │   └── terminate_cluster/   # Full cluster teardown
 ```
