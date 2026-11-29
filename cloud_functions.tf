@@ -66,6 +66,7 @@ locals {
     YUM_REPOSITORY_APPSTREAM_URL = var.yum_repository_appstream_url
     BACKEND_TEMPLATE             = google_compute_instance_template.this.id
     RESOURCE_POLICY              = local.placement_policy_self_link
+    MAX_CONCURRENT_REPLACEMENTS  = var.max_concurrent_replacements
     # SMBW
     CREATE_CONFIG_FS = (var.smbw_enabled && var.smb_setup_protocol) || var.s3_setup_protocol
     # Weka proxy url
@@ -134,7 +135,7 @@ resource "google_storage_bucket_object" "cloud_functions_zip" {
 resource "google_cloudfunctions2_function" "cloud_internal_function" {
   count       = local.is_using_cloudfunctions ? 1 : 0
   name        = local.cloud_internal_function_name
-  description = "deploy, fetch, resize, clusterize, clusterize finalization, join, join_finalization, join_nfs_finalization, terminate, transient, terminate_cluster, scale_up functions"
+  description = "deploy, fetch, resize, clusterize, clusterize finalization, join, join_finalization, join_nfs_finalization, terminate, transient, terminate_cluster, scale_up, tag_replacements functions"
   location    = lookup(var.cloud_functions_region_map, var.region, var.region)
   build_config {
     runtime     = "go126"
