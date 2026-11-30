@@ -364,6 +364,7 @@ set_shared_vpc_peering = true
 | <a name="input_labels_map"></a> [labels\_map](#input\_labels\_map) | A map of labels to assign the same metadata to all resources in the environment. Format: key:value. | `map(string)` | `{}` | no |
 | <a name="input_lb_allow_global_access"></a> [lb\_allow\_global\_access](#input\_lb\_allow\_global\_access) | Specifies whether to allow access to the load balancer from all regions. | `bool` | `false` | no |
 | <a name="input_machine_type"></a> [machine\_type](#input\_machine\_type) | The machine type for the WEKA backend instance. | `string` | `"z3-highmem-8-highlssd"` | no |
+| <a name="input_max_concurrent_replacements"></a> [max\_concurrent\_replacements](#input\_max\_concurrent\_replacements) | Maximum number of backend instances created at a time to replace backends that WEKA refuses to deactivate because the remaining capacity cannot hold the filesystems. Set to 0 to disable. | `number` | `1` | no |
 | <a name="input_mtu_size"></a> [mtu\_size](#input\_mtu\_size) | The Maximum Transmission Unit (MTU) size is the largest packet size that can be transmitted over a network. | `number` | `8896` | no |
 | <a name="input_network_project_id"></a> [network\_project\_id](#input\_network\_project\_id) | The project ID for the network. | `string` | `""` | no |
 | <a name="input_nfs_interface_group_name"></a> [nfs\_interface\_group\_name](#input\_nfs\_interface\_group\_name) | Interface group name. | `string` | `"weka-ig"` | no |
