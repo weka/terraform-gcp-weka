@@ -21,7 +21,7 @@ module "clients" {
   ssh_public_key               = local.ssh_public_key
   nic_type                     = var.client_nic_type
   custom_data                  = var.clients_custom_data
-  labels_map                   = var.labels_map
+  labels_map                   = local.vm_labels
   root_volume_size             = var.clients_root_volume_size
   weka_cgroups_mode            = var.clients_weka_cgroups_mode
   placement_policies           = local.placement_policies

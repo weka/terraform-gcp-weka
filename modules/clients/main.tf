@@ -97,6 +97,6 @@ resource "google_compute_instance" "this" {
     goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
   })
   lifecycle {
-    ignore_changes = [network_interface, metadata_startup_script]
+    ignore_changes = [network_interface, metadata_startup_script, labels["owner"]]
   }
 }

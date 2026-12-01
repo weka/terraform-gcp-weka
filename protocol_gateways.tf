@@ -30,7 +30,7 @@ module "nfs_protocol_gateways" {
   traces_per_frontend          = var.traces_per_ionode
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
-  labels_map                   = var.labels_map
+  labels_map                   = local.vm_labels
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
   reservation_name             = var.nfs_protocol_gateway_reservation_name
@@ -68,7 +68,7 @@ module "smb_protocol_gateways" {
   traces_per_frontend          = var.traces_per_ionode
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
-  labels_map                   = var.labels_map
+  labels_map                   = local.vm_labels
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
   reservation_name             = var.smb_protocol_gateway_reservation_name
@@ -103,7 +103,7 @@ module "s3_protocol_gateways" {
   traces_per_frontend          = var.traces_per_ionode
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
-  labels_map                   = var.labels_map
+  labels_map                   = local.vm_labels
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
   reservation_name             = var.s3_protocol_gateway_reservation_name

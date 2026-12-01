@@ -1,13 +1,23 @@
+# ======================== labels ============================
+locals {
+  # only VMs and the bucket: the resources the owner org-policy constraint covers
+  vm_labels = merge(
+    { owner = substr(replace(lower(split("@", local.user_email)[0]), "/[^a-z0-9_-]/", "-"), 0, 63) },
+    var.labels_map,
+  )
+}
+
 # ======================== bucket ============================
 resource "google_storage_bucket" "weka_deployment" {
   count                       = var.state_bucket_name == "" ? 1 : 0
   name                        = "${var.prefix}-${var.cluster_name}-${var.project_id}"
   location                    = var.region
   uniform_bucket_level_access = true
-  labels = merge(var.labels_map, {
+  labels = merge(local.vm_labels, {
     goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
   })
   lifecycle {
+    ignore_changes = [labels["owner"]]
     precondition {
       condition     = length(var.prefix) + length(var.cluster_name) + length(var.project_id) <= 63
       error_message = "The bucket name maximum allowed length is 63."
@@ -143,7 +153,7 @@ resource "google_compute_instance_template" "this" {
   resource_policies = local.placement_policies
 
   tags = ["${var.prefix}-${var.cluster_name}-backends", "allow-health-check", "backends", "all-apis"]
-  labels = merge(var.labels_map, {
+  labels = merge(local.vm_labels, {
     weka_cluster_name     = var.cluster_name
     goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
   })
@@ -233,7 +243,8 @@ resource "google_compute_instance_template" "this" {
   }
 
   lifecycle {
-    ignore_changes        = [network_interface]
+    # templates are immutable, so a changed owner would replace the template of existing deployments
+    ignore_changes        = [network_interface, labels["owner"]]
     create_before_destroy = false
     precondition {
       condition     = local.subnets_count == local.nics_number

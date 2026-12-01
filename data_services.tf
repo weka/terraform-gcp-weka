@@ -21,7 +21,7 @@ module "data_services" {
   ssh_public_key               = local.ssh_public_key
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
-  labels_map                   = var.labels_map
+  labels_map                   = local.vm_labels
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
   reservation_name             = var.data_services_reservation_name

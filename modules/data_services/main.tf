@@ -104,7 +104,7 @@ resource "google_compute_instance_template" "this" {
   }
 
   lifecycle {
-    ignore_changes = [network_interface]
+    ignore_changes = [network_interface, labels["owner"]]
     precondition {
       condition     = var.data_services_number >= 1
       error_message = "The number of data services instances should be at least 1."

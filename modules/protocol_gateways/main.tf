@@ -153,7 +153,7 @@ resource "google_compute_instance_template" "this" {
     }
   }
   lifecycle {
-    ignore_changes = [network_interface]
+    ignore_changes = [network_interface, labels["owner"]]
     precondition {
       condition     = var.protocol == "NFS" || var.protocol == "S3" ? var.gateways_number >= 1 : var.gateways_number >= 3 && var.gateways_number <= 8
       error_message = "The amount of protocol gateways should be at least 1 for NFS and at least 3 and at most 8 for SMB."
