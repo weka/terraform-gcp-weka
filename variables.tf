@@ -242,6 +242,16 @@ variable "vpc_connector_egress_settings" {
   }
 }
 
+variable "function_ingress_settings" {
+  type        = string
+  description = "Ingress settings for the cloud functions (or Cloud Run services). Possible values: ALLOW_ALL, ALLOW_INTERNAL_ONLY, ALLOW_INTERNAL_AND_GCLB. Leave null to use ALLOW_INTERNAL_ONLY when subnet_autocreate_as_private is true and ALLOW_ALL otherwise."
+  default     = null
+  validation {
+    condition     = var.function_ingress_settings == null || contains(["ALLOW_ALL", "ALLOW_INTERNAL_ONLY", "ALLOW_INTERNAL_AND_GCLB"], var.function_ingress_settings)
+    error_message = "Invalid function ingress settings. Possible values: ALLOW_ALL, ALLOW_INTERNAL_ONLY, ALLOW_INTERNAL_AND_GCLB."
+  }
+}
+
 variable "sa_email" {
   type        = string
   description = "Email address of an existing service account to be used. Leave blank to create a new service account during deployment."
