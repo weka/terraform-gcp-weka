@@ -252,6 +252,16 @@ variable "function_ingress_settings" {
   }
 }
 
+variable "cloud_functions_build_service_account" {
+  type        = string
+  description = "Service account used by Cloud Build to build the cloud functions, in the format projects/<project-id>/serviceAccounts/<email>. It needs read access to the state bucket, write access to Artifact Registry and permission to write logs. Leave null to use the default Cloud Build service account. Not used when cloud_run_image_prefix is set."
+  default     = null
+  validation {
+    condition     = var.cloud_functions_build_service_account == null || can(regex("^projects/[^/]+/serviceAccounts/[^/]+@[^/]+$", var.cloud_functions_build_service_account))
+    error_message = "cloud_functions_build_service_account must be in the format projects/<project-id>/serviceAccounts/<email>."
+  }
+}
+
 variable "sa_email" {
   type        = string
   description = "Email address of an existing service account to be used. Leave blank to create a new service account during deployment."
