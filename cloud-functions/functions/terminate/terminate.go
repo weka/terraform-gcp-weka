@@ -49,11 +49,12 @@ func getDeltaInstancesIds(ctx context.Context, project, zone string, asgInstance
 	instancePrivateIpsSet := getInstancePrivateIpsSet(scaleResponse)
 
 	for _, instance := range asgInstances {
-		log.Info().Msgf("Checking %s %s", *instance.Name, *instance.NetworkInterfaces[0].NetworkIP)
-		if instance.NetworkInterfaces[0].NetworkIP == nil {
+		ip := common.InstanceIp(instance)
+		log.Info().Msgf("Checking %s %s", *instance.Name, ip)
+		if ip == "" {
 			continue
 		}
-		if _, ok := instancePrivateIpsSet[*instance.NetworkInterfaces[0].NetworkIP]; !ok {
+		if _, ok := instancePrivateIpsSet[ip]; !ok {
 			deltaInstanceIDs = append(deltaInstanceIDs, *instance.Name)
 		}
 	}
@@ -62,8 +63,9 @@ func getDeltaInstancesIds(ctx context.Context, project, zone string, asgInstance
 }
 
 func setForExplicitRemoval(instance *computepb.Instance, toRemove []protocol.HgInstance) bool {
+	ip := common.InstanceIp(instance)
 	for _, i := range toRemove {
-		if *instance.NetworkInterfaces[0].NetworkIP == i.PrivateIp && *instance.SelfLink == i.Id {
+		if ip == i.PrivateIp && *instance.SelfLink == i.Id {
 			return true
 		}
 	}
@@ -189,8 +191,13 @@ func TerminateUnhealthyInstances(ctx context.Context, project, zone, instanceGro
 	for _, healthStatus := range resp.HealthStatus {
 		instanceNameParts := strings.Split(*healthStatus.Instance, "/")
 		instanceName := instanceNameParts[len(instanceNameParts)-1]
-		log.Info().Msgf("handling instance %s(%s)", instanceName, *healthStatus.HealthState)
-		if *healthStatus.HealthState == "UNHEALTHY" {
+		// an ipv6 forwarding rule reports ipv6HealthState and leaves healthState unset
+		healthState := healthStatus.GetHealthState()
+		if healthState == "" {
+			healthState = healthStatus.GetIpv6HealthState()
+		}
+		log.Info().Msgf("handling instance %s(%s)", instanceName, healthState)
+		if healthState == "UNHEALTHY" {
 			instance, err := instancesClient.Get(ctx, &computepb.GetInstanceRequest{
 				Instance: instanceName,
 				Project:  project,
