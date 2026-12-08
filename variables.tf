@@ -310,8 +310,8 @@ variable "sg_custom_ingress_rules" {
 
 variable "source_image_id" {
   type        = string
-  description = "Source image for deployment (default: rocky-linux-8-v20240910). While other distributions may be compatible, only Rocky Linux 8.10 is officially tested with this Terraform module."
-  default     = "rocky-linux-8-v20240910"
+  description = "Source image for deployment (default: rocky-linux-8-v20261110). While other distributions may be compatible, only Rocky Linux 8.10 is officially tested with this Terraform module."
+  default     = "rocky-linux-8-v20261110"
 }
 
 variable "private_zone_name" {
@@ -688,7 +688,7 @@ variable "client_frontend_cores" {
 variable "client_source_image_id" {
   type        = string
   description = "Client Source image ID is set to Rocky 8.10. For the list of all supported Weka Client OSs please refer to: https://docs.weka.io/planning-and-installation/prerequisites-and-compatibility#operating-system"
-  default     = "rocky-linux-8-v20240910"
+  default     = "rocky-linux-8-v20261110"
 }
 
 variable "clients_use_dpdk" {
@@ -1060,5 +1060,15 @@ variable "weka_cgroups_mode" {
   validation {
     condition     = var.weka_cgroups_mode == "auto" || var.weka_cgroups_mode == "force_v2"
     error_message = "Allowed weka_cgroups_mode values: [\"auto\", \"force_v2\"]."
+  }
+}
+
+variable "ip_stack_type" {
+  type        = string
+  default     = "IPV4_ONLY"
+  description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4."
+  validation {
+    condition     = contains(["IPV4_ONLY", "IPV4_IPV6"], var.ip_stack_type)
+    error_message = "Allowed ip_stack_type values: [\"IPV4_ONLY\", \"IPV4_IPV6\"]."
   }
 }
