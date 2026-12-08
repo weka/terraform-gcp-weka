@@ -15,20 +15,28 @@ locals {
   # common function for multiple actions
   cloud_internal_function_name = "${var.prefix}-${var.cluster_name}-weka-functions"
   function_ingress_settings    = coalesce(var.function_ingress_settings, var.subnet_autocreate_as_private ? "ALLOW_INTERNAL_ONLY" : "ALLOW_ALL")
-  deployment_project_number    = data.google_project.project.number
+  # the connector carries ipv4 only, so ipv6-only functions use direct vpc egress instead; all traffic,
+  # because the backends' management addresses are public ipv6, which private-ranges-only sends to the internet
+  function_vpc_connector_id              = local.ipv6_only ? null : local.vpc_connector_id
+  function_vpc_connector_egress_settings = local.ipv6_only ? null : var.vpc_connector_egress_settings
+  function_direct_vpc_egress             = local.ipv6_only ? "VPC_EGRESS_ALL_TRAFFIC" : null
+  function_direct_vpc_subnetworks        = local.ipv6_only ? module.network[*].functions_subnetwork_name : []
+  deployment_project_number              = data.google_project.project.number
 
   user_email                             = data.google_client_openid_userinfo.user.email
   domain_name                            = split("@", local.user_email)[1]
   cloud_function_invoker_allowed_members = endswith(local.user_email, "gserviceaccount.com") ? concat(["serviceAccount:${local.user_email}", "serviceAccount:${local.sa_email}"]) : concat(["domain:${local.domain_name}", "serviceAccount:${local.sa_email}"])
 
   cloud_internal_function_environment = {
-    PROJECT                = var.project_id
-    ZONE                   = var.zone
-    REGION                 = var.region
-    CLOUD_FUNCTION_NAME    = local.cloud_internal_function_name
-    INSTANCE_GROUP         = google_compute_instance_group.this.name
-    NFS_INSTANCE_GROUP     = var.nfs_setup_protocol ? google_compute_instance_group.nfs[0].name : ""
-    GATEWAYS               = join(",", [for s in data.google_compute_subnetwork.this : s.gateway_address])
+    PROJECT             = var.project_id
+    ZONE                = var.zone
+    REGION              = var.region
+    CLOUD_FUNCTION_NAME = local.cloud_internal_function_name
+    INSTANCE_GROUP      = google_compute_instance_group.this.name
+    NFS_INSTANCE_GROUP  = var.nfs_setup_protocol ? google_compute_instance_group.nfs[0].name : ""
+    # ipv6-only subnets have no ipv4 gateway; a placeholder keeps go-cloud-lib on the bare-pci --net path,
+    # where WEKA discovers each nic's ipv6 address and gateway itself
+    GATEWAYS               = join(",", [for s in data.google_compute_subnetwork.this : local.ipv6_only ? "-" : s.gateway_address])
     SUBNETS                = format("(%s)", join(" ", [for s in data.google_compute_subnetwork.this : s.ip_cidr_range]))
     USER_NAME_ID           = google_secret_manager_secret.secret_weka_username.id
     ADMIN_PASSWORD_ID      = google_secret_manager_secret.secret_weka_password.id
@@ -73,7 +81,7 @@ locals {
     PROXY_URL                     = var.proxy_url
     WEKA_HOME_URL                 = var.weka_home_url
     DOWN_BACKENDS_REMOVAL_TIMEOUT = var.debug_down_backends_removal_timeout
-    BACKEND_LB_IP                 = google_compute_forwarding_rule.google_compute_forwarding_rule.ip_address
+    BACKEND_LB_IP                 = local.backend_lb_ip
     TRACES_PER_FRONTEND           = var.traces_per_ionode
     # NFS vars
     NFS_GATEWAYS_NAME                 = var.nfs_setup_protocol ? local.gateways_name : ""
@@ -150,13 +158,21 @@ resource "google_cloudfunctions2_function" "cloud_internal_function" {
     }
   }
   service_config {
-    max_instance_count             = 20
-    min_instance_count             = 1
-    available_memory               = "256Mi"
-    timeout_seconds                = 540
-    vpc_connector                  = local.vpc_connector_id
-    ingress_settings               = local.function_ingress_settings
-    vpc_connector_egress_settings  = var.vpc_connector_egress_settings
+    max_instance_count            = 20
+    min_instance_count            = 1
+    available_memory              = "256Mi"
+    timeout_seconds               = 540
+    vpc_connector                 = local.function_vpc_connector_id
+    ingress_settings              = local.function_ingress_settings
+    vpc_connector_egress_settings = local.function_vpc_connector_egress_settings
+    direct_vpc_egress             = local.function_direct_vpc_egress
+    dynamic "direct_vpc_network_interface" {
+      for_each = local.function_direct_vpc_subnetworks
+      content {
+        network    = local.vpc_name
+        subnetwork = direct_vpc_network_interface.value
+      }
+    }
     all_traffic_on_latest_revision = true
     service_account_email          = local.sa_email
     environment_variables          = local.cloud_internal_function_environment
@@ -203,13 +219,21 @@ resource "google_cloudfunctions2_function" "scale_down_function" {
     }
   }
   service_config {
-    max_instance_count             = 3
-    min_instance_count             = 1
-    available_memory               = "256Mi"
-    timeout_seconds                = 540
-    vpc_connector                  = local.vpc_connector_id
-    ingress_settings               = local.function_ingress_settings
-    vpc_connector_egress_settings  = var.vpc_connector_egress_settings
+    max_instance_count            = 3
+    min_instance_count            = 1
+    available_memory              = "256Mi"
+    timeout_seconds               = 540
+    vpc_connector                 = local.function_vpc_connector_id
+    ingress_settings              = local.function_ingress_settings
+    vpc_connector_egress_settings = local.function_vpc_connector_egress_settings
+    direct_vpc_egress             = local.function_direct_vpc_egress
+    dynamic "direct_vpc_network_interface" {
+      for_each = local.function_direct_vpc_subnetworks
+      content {
+        network    = local.vpc_name
+        subnetwork = direct_vpc_network_interface.value
+      }
+    }
     all_traffic_on_latest_revision = true
     service_account_email          = local.sa_email
   }
@@ -248,13 +272,21 @@ resource "google_cloudfunctions2_function" "status_function" {
   }
 
   service_config {
-    max_instance_count             = 3
-    min_instance_count             = 1
-    available_memory               = "256Mi"
-    timeout_seconds                = 540
-    vpc_connector                  = local.vpc_connector_id
-    ingress_settings               = local.function_ingress_settings
-    vpc_connector_egress_settings  = var.vpc_connector_egress_settings
+    max_instance_count            = 3
+    min_instance_count            = 1
+    available_memory              = "256Mi"
+    timeout_seconds               = 540
+    vpc_connector                 = local.function_vpc_connector_id
+    ingress_settings              = local.function_ingress_settings
+    vpc_connector_egress_settings = local.function_vpc_connector_egress_settings
+    direct_vpc_egress             = local.function_direct_vpc_egress
+    dynamic "direct_vpc_network_interface" {
+      for_each = local.function_direct_vpc_subnetworks
+      content {
+        network    = local.vpc_name
+        subnetwork = direct_vpc_network_interface.value
+      }
+    }
     all_traffic_on_latest_revision = true
     service_account_email          = local.sa_email
     environment_variables          = local.status_function_environment

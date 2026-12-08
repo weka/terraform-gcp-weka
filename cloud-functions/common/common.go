@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -195,7 +196,7 @@ func GetInstances(ctx context.Context, project, zone string, instanceNames []str
 			log.Fatal().Err(err)
 			break
 		}
-		log.Info().Msgf("%s %d %s", *resp.Name, resp.Id, *resp.NetworkInterfaces[0].NetworkIP)
+		log.Info().Msgf("%s %d %s", *resp.Name, resp.Id, InstanceIp(resp))
 		instances = append(instances, resp)
 
 		_ = resp
@@ -710,7 +711,7 @@ func TerminateInstances(ctx context.Context, project, zone string, instanceNames
 
 func GetInstanceGroupBackendsIps(instances []*computepb.Instance) (instanceGroupBackendsIps []string) {
 	for _, instance := range instances {
-		instanceGroupBackendsIps = append(instanceGroupBackendsIps, *instance.NetworkInterfaces[0].NetworkIP)
+		instanceGroupBackendsIps = append(instanceGroupBackendsIps, InstanceIp(instance))
 	}
 	return
 }
@@ -722,7 +723,7 @@ func GetBackendsIps(ctx context.Context, project, zone string, instancesNames []
 	}
 	for _, instance := range instances {
 		// get one IP per instance
-		backendsIps = append(backendsIps, *instance.NetworkInterfaces[0].NetworkIP)
+		backendsIps = append(backendsIps, InstanceIp(instance))
 	}
 	return
 }
@@ -757,3 +758,23 @@ for d in json.load(sys.stdin)['disks']:
 	if d['model'] == "nvme_card-pd": continue # to support boot_disk_type = "pd-balanced" (e.g. c3-standard-8-lssd)
 	print(d['devPath'])
 `
+
+// InstanceIp returns the primary NIC's IPv4 address, or its IPv6 address on an IPv6-only NIC,
+// in canonical form so it matches the addresses WEKA reports for its containers.
+func InstanceIp(instance *computepb.Instance) string {
+	if len(instance.NetworkInterfaces) == 0 {
+		return ""
+	}
+	nic := instance.NetworkInterfaces[0]
+	ip := nic.GetNetworkIP()
+	if ip == "" {
+		ip = nic.GetIpv6Address()
+	}
+	if configs := nic.GetIpv6AccessConfigs(); ip == "" && len(configs) > 0 {
+		ip = configs[0].GetExternalIpv6()
+	}
+	if addr, err := netip.ParseAddr(ip); err == nil {
+		return addr.String()
+	}
+	return ip
+}

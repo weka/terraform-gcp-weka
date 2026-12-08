@@ -103,6 +103,20 @@ This applies to backends, clients, protocol gateways, and data services. The IPv
 
 **Note:** On dual-stack NICs, the load balancer health checks need a recent Google guest agent. The default image (`rocky-linux-8-v20261110`, guest agent `20261021`) works; images with an older agent, such as `rocky-linux-8-v20240910`, leave the backends unhealthy. Keep this in mind when setting `source_image_id`.
 
+### IPv6-only
+To run WEKA over IPv6, with no IPv4 on the WEKA subnets, set:
+```hcl
+ip_stack_type = "IPV6_ONLY"
+```
+The module must create the network, and the deployment must use the Cloud Functions runtime. Existing subnets or VPCs (`subnets_name`, `vpc_name`), `cloud_run_image_prefix`, protocol gateways and data services are not supported yet, and `terraform plan` fails if any of them is set.
+<br>What changes compared with IPv4:
+- Each instance's first NIC gets a public IPv6 address so it can reach get.weka.io, the package repositories and Google APIs. The other NICs get internal IPv6 only. Instances get no public IPv4 address.
+- The backend load balancer and its DNS record (`AAAA`) are IPv6. `backend_lb_ip` is an IPv6 address.
+- The functions reach the backends through Direct VPC egress instead of a VPC connector, which carries IPv4 only. Direct VPC egress needs a subnet with an IPv4 range in the functions' region, so the module creates a dual-stack `<prefix>-subnet-functions` subnet from `functions_subnet_range` (default `10.9.0.0/24`). Change that range if it overlaps another subnet in the VPC.
+- `allow_ssh_cidrs` must list IPv6 ranges to reach the instances over SSH.
+
+**Note:** After the functions are deleted, Google keeps its serverless addresses in `<prefix>-subnet-functions` for up to 1–2 hours. Until then, `terraform destroy` fails with `resourceInUseByAnotherResource` on that subnet. Run `terraform destroy` again later; by then only the network and the service account remain.
+
 ## Object Storage Service (OBS) tiering
 WEKA supports tiering to buckets. To configure tiering, add the following variables:
 ```hcl

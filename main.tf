@@ -197,6 +197,12 @@ resource "google_compute_instance_template" "this" {
       stack_type         = var.ip_stack_type
       subnetwork_project = local.network_project_id
       subnetwork         = data.google_compute_subnetwork.this[network_interface.value].name
+      dynamic "ipv6_access_config" {
+        for_each = local.ipv6_only && network_interface.value == 0 ? [1] : []
+        content {
+          network_tier = "PREMIUM"
+        }
+      }
     }
   }
 
