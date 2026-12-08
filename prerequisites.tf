@@ -37,6 +37,7 @@ module "network" {
   create_nat_gateway                 = var.create_nat_gateway
   labels_map                         = var.labels_map
   ip_stack_type                      = var.ip_stack_type
+  functions_subnet_range             = var.functions_subnet_range
   depends_on                         = [module.service_account]
 }
 
@@ -52,7 +53,8 @@ locals {
   network_project_id  = var.network_project_id != "" ? var.network_project_id : var.project_id
   vpc_connector_id    = var.vpc_connector_id != "" ? var.vpc_connector_id : length(module.network) > 0 ? module.network[0].vpc_connector_id : ""
   dns_zone_project_id = var.dns_zone_project_id != "" ? var.dns_zone_project_id : local.network_project_id
-  assign_public_ip    = var.assign_public_ip != "auto" ? var.assign_public_ip : length(var.subnets_name) == 0
+  assign_public_ip    = local.ipv6_only ? false : var.assign_public_ip != "auto" ? var.assign_public_ip : length(var.subnets_name) == 0
+  ipv6_only           = var.ip_stack_type == "IPV6_ONLY"
 }
 
 module "worker_pool" {

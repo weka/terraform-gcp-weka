@@ -24,7 +24,7 @@ output "subnets_range" {
 }
 
 output "vpc_connector_id" {
-  value       = var.vpc_connector_id == "" && var.vpc_connector_range != "" ? google_vpc_access_connector.connector[0].id : ""
+  value       = local.create_connector ? google_vpc_access_connector.connector[0].id : ""
   description = "Vpc connector id"
 }
 
@@ -36,4 +36,9 @@ output "private_zone_name" {
 output "private_dns_name" {
   value       = var.private_zone_name == "" ? google_dns_managed_zone.private_zone[0].dns_name : var.private_dns_name
   description = "Private zone dns name"
+}
+
+output "functions_subnetwork_name" {
+  value       = one(google_compute_subnetwork.functions_subnetwork[*].name)
+  description = "Dual-stack subnet the functions egress through when ip_stack_type is IPV6_ONLY"
 }
