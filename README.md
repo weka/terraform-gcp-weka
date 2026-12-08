@@ -88,6 +88,21 @@ Cloud NAT (Network Address Translation) on GCP allows instances within a private
 create_nat_gateway = true
 ```
 
+### Dual-stack (IPv6) subnets
+To give the WEKA subnets and instance NICs an internal IPv6 address alongside IPv4, set:
+```hcl
+ip_stack_type = "IPV4_IPV6"
+```
+This applies to backends, clients, protocol gateways, and data services. The IPv6 addresses are internal only (ULA). WEKA itself still communicates over IPv4.
+<br>Set it when creating the deployment. Changing it on an existing deployment does not change the NICs of existing instances or instance templates.
+<br>When the module creates the network, it enables internal IPv6 on the VPC, makes the subnets dual-stack, and adds a firewall rule for the subnets' IPv6 ranges.
+<br>When using an existing network, it must already support dual-stack, otherwise `terraform plan` fails:
+- Each subnet in `subnets_name` must have `stack_type = IPV4_IPV6` and `ipv6_access_type = INTERNAL`.
+- A VPC passed in `vpc_name` must have internal IPv6 (ULA) enabled.
+- Add firewall rules for the IPv6 ranges yourself.
+
+**Note:** On dual-stack NICs, the load balancer health checks need a recent Google guest agent. The default image (`rocky-linux-8-v20261110`, guest agent `20261021`) works; images with an older agent, such as `rocky-linux-8-v20240910`, leave the backends unhealthy. Keep this in mind when setting `source_image_id`.
+
 ## Object Storage Service (OBS) tiering
 WEKA supports tiering to buckets. To configure tiering, add the following variables:
 ```hcl

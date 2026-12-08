@@ -119,6 +119,7 @@ resource "google_compute_instance_template" "this" {
   dynamic "network_interface" {
     for_each = range(local.private_nic_first_index)
     content {
+      stack_type         = var.ip_stack_type
       subnetwork         = data.google_compute_subnetwork.this[network_interface.value].id
       subnetwork_project = local.network_project_id
       access_config {}
@@ -134,6 +135,7 @@ resource "google_compute_instance_template" "this" {
   dynamic "network_interface" {
     for_each = range(local.private_nic_first_index, 1)
     content {
+      stack_type         = var.ip_stack_type
       subnetwork         = data.google_compute_subnetwork.this[network_interface.value].id
       subnetwork_project = local.network_project_id
       dynamic "alias_ip_range" {
@@ -148,6 +150,7 @@ resource "google_compute_instance_template" "this" {
   dynamic "network_interface" {
     for_each = range(1, local.nics_numbers)
     content {
+      stack_type         = var.ip_stack_type
       subnetwork         = data.google_compute_subnetwork.this[network_interface.value].id
       subnetwork_project = local.network_project_id
     }
