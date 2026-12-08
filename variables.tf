@@ -1066,9 +1066,22 @@ variable "weka_cgroups_mode" {
 variable "ip_stack_type" {
   type        = string
   default     = "IPV4_ONLY"
-  description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4."
+  description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4. IPV6_ONLY runs WEKA over IPv6."
   validation {
-    condition     = contains(["IPV4_ONLY", "IPV4_IPV6"], var.ip_stack_type)
-    error_message = "Allowed ip_stack_type values: [\"IPV4_ONLY\", \"IPV4_IPV6\"]."
+    condition     = contains(["IPV4_ONLY", "IPV4_IPV6", "IPV6_ONLY"], var.ip_stack_type)
+    error_message = "Allowed ip_stack_type values: [\"IPV4_ONLY\", \"IPV4_IPV6\", \"IPV6_ONLY\"]."
   }
+  validation {
+    condition = var.ip_stack_type != "IPV6_ONLY" || (
+      length(var.subnets_name) == 0 && var.vpc_name == "" && var.cloud_run_image_prefix == null &&
+      var.nfs_protocol_gateways_number + var.smb_protocol_gateways_number + var.s3_protocol_gateways_number + var.data_services_number == 0
+    )
+    error_message = "IPV6_ONLY needs a network created by this module and the Cloud Functions runtime, and does not support protocol gateways or data services yet."
+  }
+}
+
+variable "functions_subnet_range" {
+  type        = string
+  description = "IPv4 range of the dual-stack subnet the functions egress through when ip_stack_type is IPV6_ONLY"
+  default     = "10.9.0.0/24"
 }

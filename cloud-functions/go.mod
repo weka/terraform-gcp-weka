@@ -9,7 +9,7 @@ require (
 	github.com/googleapis/gax-go/v2 v2.22.0
 	github.com/lithammer/dedent v1.1.0
 	github.com/rs/zerolog v1.29.1
-	github.com/weka/go-cloud-lib v0.0.0-20261130155735-9c2ac906a77d
+	github.com/weka/go-cloud-lib v0.0.0-20261207125127-d846ad400aea
 	google.golang.org/api v0.278.0
 	google.golang.org/protobuf v1.36.11
 )

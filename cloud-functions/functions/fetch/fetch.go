@@ -119,7 +119,7 @@ func getHostGroupInfoInstances(instances []*computepb.Instance) (ret []protocol.
 		if i.Id != nil && len(i.NetworkInterfaces) > 0 {
 			ret = append(ret, protocol.HgInstance{
 				Id:        fmt.Sprintf("%d", i.Id),
-				PrivateIp: *i.NetworkInterfaces[0].NetworkIP,
+				PrivateIp: common.InstanceIp(i),
 			})
 		}
 	}
