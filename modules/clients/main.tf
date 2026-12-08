@@ -50,6 +50,7 @@ resource "google_compute_instance" "this" {
     for_each = range(local.private_nic_first_index)
     content {
       nic_type           = var.nic_type
+      stack_type         = var.ip_stack_type
       subnetwork_project = local.network_project_id
       subnetwork         = data.google_compute_subnetwork.this[network_interface.value].name
       access_config {}
@@ -61,6 +62,7 @@ resource "google_compute_instance" "this" {
     for_each = range(local.private_nic_first_index, local.nics_num)
     content {
       nic_type           = var.nic_type
+      stack_type         = var.ip_stack_type
       subnetwork_project = local.network_project_id
       subnetwork         = data.google_compute_subnetwork.this[network_interface.value].name
     }
@@ -97,6 +99,7 @@ resource "google_compute_instance" "this" {
     goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
   })
   lifecycle {
-    ignore_changes = [network_interface, metadata_startup_script]
+    # a new default image must not replace running clients; only newly created ones pick it up
+    ignore_changes = [network_interface, metadata_startup_script, boot_disk[0].initialize_params[0].image]
   }
 }
