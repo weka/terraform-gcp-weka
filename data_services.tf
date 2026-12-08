@@ -22,6 +22,7 @@ module "data_services" {
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
   labels_map                   = var.labels_map
+  ip_stack_type                = var.ip_stack_type
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
   reservation_name             = var.data_services_reservation_name

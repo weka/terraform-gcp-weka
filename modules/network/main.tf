@@ -5,6 +5,7 @@ locals {
   network_self_link         = var.vpc_name == "" ? one(google_compute_network.vpc_network.*.self_link) : one(data.google_compute_network.vpc_list_ids.*.self_link)
   vpc_name                  = var.vpc_name == "" ? one(google_compute_network.vpc_network.*.name) : var.vpc_name
   deployment_project_number = data.google_project.project.number
+  dual_stack                = var.ip_stack_type == "IPV4_IPV6"
 }
 data "google_project" "project" {}
 
@@ -55,6 +56,7 @@ resource "google_compute_network" "vpc_network" {
   mtu                             = var.mtu_size
   routing_mode                    = "REGIONAL"
   delete_default_routes_on_create = var.subnet_autocreate_as_private
+  enable_ula_internal_ipv6        = local.dual_stack ? true : null
   depends_on                      = [google_project_service.project_compute, google_project_service.project_gcp_api]
 }
 
@@ -67,6 +69,8 @@ resource "google_compute_subnetwork" "subnetwork" {
   region                   = var.region
   network                  = local.vpc_name
   private_ip_google_access = true
+  stack_type               = local.dual_stack ? "IPV4_IPV6" : null
+  ipv6_access_type         = local.dual_stack ? "INTERNAL" : null
   depends_on               = [google_compute_network.vpc_network]
 }
 
@@ -157,6 +161,18 @@ resource "google_compute_firewall" "sg_private" {
   project       = local.network_project_id
   network       = local.vpc_name
   source_ranges = length(var.subnets) == 0 ? var.subnets_range : data.google_compute_subnetwork.subnets_list_ids.*.ip_cidr_range
+  allow {
+    protocol = "all"
+  }
+  target_tags = ["backends"]
+}
+
+resource "google_compute_firewall" "sg_private_ipv6" {
+  count         = local.dual_stack && length(google_compute_subnetwork.subnetwork) > 0 ? 1 : 0
+  name          = "${var.prefix}-sg-all-ipv6"
+  project       = local.network_project_id
+  network       = local.vpc_name
+  source_ranges = google_compute_subnetwork.subnetwork[*].internal_ipv6_prefix
   allow {
     protocol = "all"
   }

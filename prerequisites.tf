@@ -36,6 +36,7 @@ module "network" {
   vpc_name                           = var.vpc_name
   create_nat_gateway                 = var.create_nat_gateway
   labels_map                         = var.labels_map
+  ip_stack_type                      = var.ip_stack_type
   depends_on                         = [module.service_account]
 }
 
@@ -101,7 +102,35 @@ data "google_compute_subnetwork" "this" {
   project    = local.network_project_id
   region     = var.region
   name       = local.subnets_name[count.index]
-  depends_on = [module.network]
+  depends_on = [module.network, data.google_compute_subnetwork.provided, data.google_compute_network.provided]
+}
+
+# read without depends_on so a customer network that cannot carry dual-stack fails at plan, not mid-apply
+data "google_compute_subnetwork" "provided" {
+  count   = var.ip_stack_type == "IPV4_IPV6" ? length(var.subnets_name) : 0
+  project = local.network_project_id
+  region  = var.region
+  name    = var.subnets_name[count.index]
+
+  lifecycle {
+    postcondition {
+      condition     = self.stack_type == "IPV4_IPV6" && self.ipv6_access_type == "INTERNAL"
+      error_message = "ip_stack_type is IPV4_IPV6, so subnet ${self.name} must be dual-stack (stack_type IPV4_IPV6) with ipv6_access_type INTERNAL."
+    }
+  }
+}
+
+data "google_compute_network" "provided" {
+  count   = var.ip_stack_type == "IPV4_IPV6" && var.vpc_name != "" && length(var.subnets_name) == 0 ? 1 : 0
+  project = local.network_project_id
+  name    = var.vpc_name
+
+  lifecycle {
+    postcondition {
+      condition     = try(length(self.internal_ipv6_range) > 0, false)
+      error_message = "ip_stack_type is IPV4_IPV6, so VPC ${self.name} must have internal IPv6 (ULA) enabled."
+    }
+  }
 }
 
 module "peering" {

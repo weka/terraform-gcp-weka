@@ -54,7 +54,7 @@ variable "clients_number" {
 variable "source_image_id" {
   type        = string
   description = "os of image"
-  default     = "rocky-linux-8-v20240910"
+  default     = "rocky-linux-8-v20261110"
 }
 
 variable "frontend_container_cores_num" {
@@ -217,4 +217,10 @@ variable "reservation_name" {
   type        = string
   default     = null
   description = "Name of the reservation the instances consume when reservation_consume_type is SPECIFIC_RESERVATION. A reservation owned by another project and shared with this one is named projects/<owner-project-id>/reservations/<reservation-name>. It only accepts instances whose machine type, min CPU platform, GPUs and local SSDs match it exactly. Leave null to give the instances no reservation affinity."
+}
+
+variable "ip_stack_type" {
+  type        = string
+  default     = "IPV4_ONLY"
+  description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4."
 }
