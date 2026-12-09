@@ -1073,10 +1073,10 @@ variable "ip_stack_type" {
   }
   validation {
     condition = var.ip_stack_type != "IPV6_ONLY" || (
-      length(var.subnets_name) == 0 && var.vpc_name == "" && var.cloud_run_image_prefix == null &&
+      length(var.subnets_name) == 0 && var.vpc_name == "" && !var.subnet_autocreate_as_private && var.cloud_run_image_prefix == null &&
       var.nfs_protocol_gateways_number + var.smb_protocol_gateways_number + var.s3_protocol_gateways_number + var.data_services_number == 0
     )
-    error_message = "IPV6_ONLY needs a network created by this module and the Cloud Functions runtime, and does not support protocol gateways or data services yet."
+    error_message = "IPV6_ONLY needs a public network created by this module and the Cloud Functions runtime, and does not support protocol gateways or data services yet."
   }
 }
 
