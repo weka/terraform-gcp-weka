@@ -108,7 +108,7 @@ To run WEKA over IPv6, with no IPv4 on the WEKA subnets, set:
 ```hcl
 ip_stack_type = "IPV6_ONLY"
 ```
-The module must create the network, and the deployment must use the Cloud Functions runtime. Existing subnets or VPCs (`subnets_name`, `vpc_name`), `cloud_run_image_prefix`, protocol gateways and data services are not supported yet, and `terraform plan` fails if any of them is set.
+The module must create the network, and the deployment must use the Cloud Functions runtime. Existing subnets or VPCs (`subnets_name`, `vpc_name`), private networks (`subnet_autocreate_as_private`), `cloud_run_image_prefix`, protocol gateways and data services are not supported yet, and `terraform plan` fails if any of them is set.
 <br>What changes compared with IPv4:
 - Each instance's first NIC gets a public IPv6 address so it can reach get.weka.io, the package repositories and Google APIs. The other NICs get internal IPv6 only. Instances get no public IPv4 address.
 - The backend load balancer and its DNS record (`AAAA`) are IPv6. `backend_lb_ip` is an IPv6 address.
