@@ -32,6 +32,7 @@ No modules.
 | <a name="input_data_services_name"></a> [data\_services\_name](#input\_data\_services\_name) | The data services name. | `string` | n/a | yes |
 | <a name="input_data_services_number"></a> [data\_services\_number](#input\_data\_services\_number) | The number of virtual machines to deploy as data services. | `number` | n/a | yes |
 | <a name="input_deploy_function_url"></a> [deploy\_function\_url](#input\_deploy\_function\_url) | The URL of deploy function from cloud functions. | `string` | n/a | yes |
+| <a name="input_ip_stack_type"></a> [ip\_stack\_type](#input\_ip\_stack\_type) | IP stack of the WEKA subnets and instance NICs. IPV4\_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4. | `string` | `"IPV4_ONLY"` | no |
 | <a name="input_labels_map"></a> [labels\_map](#input\_labels\_map) | A map of labels to assign the same metadata to all resources in the environment. Format: key:value. | `map(string)` | `{}` | no |
 | <a name="input_machine_type"></a> [machine\_type](#input\_machine\_type) | The virtual machine type (sku) to deploy | `string` | `"n2-standard-4"` | no |
 | <a name="input_network_project_id"></a> [network\_project\_id](#input\_network\_project\_id) | Network project id | `string` | `""` | no |
