@@ -239,8 +239,8 @@ set_shared_vpc_peering = true
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >=1.11.0 |
 | <a name="requirement_archive"></a> [archive](#requirement\_archive) | ~>2.4.0 |
-| <a name="requirement_google"></a> [google](#requirement\_google) | >=6.23.0 |
-| <a name="requirement_google-beta"></a> [google-beta](#requirement\_google-beta) | >=6.23.0 |
+| <a name="requirement_google"></a> [google](#requirement\_google) | >=7.21.0 |
+| <a name="requirement_google-beta"></a> [google-beta](#requirement\_google-beta) | >=7.21.0 |
 | <a name="requirement_local"></a> [local](#requirement\_local) | ~>2.4.0 |
 | <a name="requirement_time"></a> [time](#requirement\_time) | ~>0.9.1 |
 | <a name="requirement_tls"></a> [tls](#requirement\_tls) | ~>4.0.4 |
@@ -250,8 +250,8 @@ set_shared_vpc_peering = true
 | Name | Version |
 |------|---------|
 | <a name="provider_archive"></a> [archive](#provider\_archive) | ~>2.4.0 |
-| <a name="provider_google"></a> [google](#provider\_google) | >=6.23.0 |
-| <a name="provider_google-beta"></a> [google-beta](#provider\_google-beta) | >=6.23.0 |
+| <a name="provider_google"></a> [google](#provider\_google) | >=7.21.0 |
+| <a name="provider_google-beta"></a> [google-beta](#provider\_google-beta) | >=7.21.0 |
 | <a name="provider_local"></a> [local](#provider\_local) | ~>2.4.0 |
 | <a name="provider_time"></a> [time](#provider\_time) | ~>0.9.1 |
 | <a name="provider_tls"></a> [tls](#provider\_tls) | ~>4.0.4 |
@@ -337,7 +337,9 @@ set_shared_vpc_peering = true
 | [tls_private_key.ssh_key](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/private_key) | resource |
 | [archive_file.function_zip](https://registry.terraform.io/providers/hashicorp/archive/latest/docs/data-sources/file) | data source |
 | [google_client_openid_userinfo.user](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/client_openid_userinfo) | data source |
+| [google_compute_network.provided](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/compute_network) | data source |
 | [google_compute_network.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/compute_network) | data source |
+| [google_compute_subnetwork.provided](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/compute_subnetwork) | data source |
 | [google_compute_subnetwork.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/compute_subnetwork) | data source |
 | [google_project.project](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/project) | data source |
 
@@ -355,7 +357,7 @@ set_shared_vpc_peering = true
 | <a name="input_client_instance_type"></a> [client\_instance\_type](#input\_client\_instance\_type) | The client virtual machine type (SKU) to deploy. | `string` | `"c2-standard-8"` | no |
 | <a name="input_client_nic_type"></a> [client\_nic\_type](#input\_client\_nic\_type) | The type of virtual network interface (vNIC). Valid values include GVNIC and VIRTIO\_NET. | `string` | `null` | no |
 | <a name="input_client_reservation_name"></a> [client\_reservation\_name](#input\_client\_reservation\_name) | Name of the reservation the clients consume when reservation\_consume\_type is SPECIFIC\_RESERVATION. Must match client\_instance\_type exactly. See reservation\_name for the naming format. Leave null to give the clients no reservation affinity. | `string` | `null` | no |
-| <a name="input_client_source_image_id"></a> [client\_source\_image\_id](#input\_client\_source\_image\_id) | Client Source image ID is set to Rocky 8.10. For the list of all supported Weka Client OSs please refer to: https://docs.weka.io/planning-and-installation/prerequisites-and-compatibility#operating-system | `string` | `"rocky-linux-8-v20240910"` | no |
+| <a name="input_client_source_image_id"></a> [client\_source\_image\_id](#input\_client\_source\_image\_id) | Client Source image ID is set to Rocky 8.10. For the list of all supported Weka Client OSs please refer to: https://docs.weka.io/planning-and-installation/prerequisites-and-compatibility#operating-system | `string` | `"rocky-linux-8-v20261110"` | no |
 | <a name="input_clients_custom_data"></a> [clients\_custom\_data](#input\_clients\_custom\_data) | Custom data to pass to the client instances | `string` | `""` | no |
 | <a name="input_clients_number"></a> [clients\_number](#input\_clients\_number) | The number of client virtual machines to deploy. | `number` | `0` | no |
 | <a name="input_clients_root_volume_size"></a> [clients\_root\_volume\_size](#input\_clients\_root\_volume\_size) | The client's root volume size in GB | `number` | `null` | no |
@@ -385,6 +387,7 @@ set_shared_vpc_peering = true
 | <a name="input_endpoint_apis_internal_ip_address"></a> [endpoint\_apis\_internal\_ip\_address](#input\_endpoint\_apis\_internal\_ip\_address) | The private IP address for all-apis endpoint. | `string` | `"10.0.1.5"` | no |
 | <a name="input_endpoint_vpcsc_internal_ip_address"></a> [endpoint\_vpcsc\_internal\_ip\_address](#input\_endpoint\_vpcsc\_internal\_ip\_address) | The private IP address for VPC service connection endpoint. | `string` | `"10.0.1.6"` | no |
 | <a name="input_function_ingress_settings"></a> [function\_ingress\_settings](#input\_function\_ingress\_settings) | Ingress settings for the cloud functions (or Cloud Run services). Possible values: ALLOW\_ALL, ALLOW\_INTERNAL\_ONLY, ALLOW\_INTERNAL\_AND\_GCLB. Leave null to use ALLOW\_INTERNAL\_ONLY when subnet\_autocreate\_as\_private is true and ALLOW\_ALL otherwise. | `string` | `null` | no |
+| <a name="input_functions_subnet_range"></a> [functions\_subnet\_range](#input\_functions\_subnet\_range) | IPv4 range of the dual-stack subnet the functions egress through when ip\_stack\_type is IPV6\_ONLY | `string` | `"10.9.0.0/24"` | no |
 | <a name="input_get_weka_io_token"></a> [get\_weka\_io\_token](#input\_get\_weka\_io\_token) | WEKA software download token. Obtain a valid token from https://get.weka.io/ to download and install the WEKA software during deployment. | `string` | `""` | no |
 | <a name="input_googleapis_dns_zone_name"></a> [googleapis\_dns\_zone\_name](#input\_googleapis\_dns\_zone\_name) | The name of existing private DNS zone for domain googleapis.com. | `string` | `""` | no |
 | <a name="input_host_project"></a> [host\_project](#input\_host\_project) | The ID of the project that acts as a shared VPC host project. | `string` | `""` | no |
@@ -392,6 +395,7 @@ set_shared_vpc_peering = true
 | <a name="input_hotspare"></a> [hotspare](#input\_hotspare) | A hot spare is the system's ability to withstand the loss of a defined number of failure domains, rebuild data completely, and maintain original net capacity. | `number` | `1` | no |
 | <a name="input_install_cluster_dpdk"></a> [install\_cluster\_dpdk](#input\_install\_cluster\_dpdk) | Specifies whether to install the WEKA cluster with DPDK. | `bool` | `true` | no |
 | <a name="input_install_weka_url"></a> [install\_weka\_url](#input\_install\_weka\_url) | The URL to WEKA installation script or tar object. Examples: URL to installation script: https://TOKEN@get.weka.io/dist/v1/install/4.3.1/4.3.1. URL to tar object: https://TOKEN@get.weka.io/dist/v1/pkg/weka-4.3.1.tar. URL to tar object in a cloud bucket: gs://weka-installation/weka-4.2.12.87.tar. (Replace TOKEN with your valid WEKA download token). | `string` | `""` | no |
+| <a name="input_ip_stack_type"></a> [ip\_stack\_type](#input\_ip\_stack\_type) | IP stack of the WEKA subnets and instance NICs. IPV4\_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4. IPV6\_ONLY runs WEKA over IPv6. | `string` | `"IPV4_ONLY"` | no |
 | <a name="input_labels_map"></a> [labels\_map](#input\_labels\_map) | A map of labels to assign the same metadata to all resources in the environment. Format: key:value. | `map(string)` | `{}` | no |
 | <a name="input_lb_allow_global_access"></a> [lb\_allow\_global\_access](#input\_lb\_allow\_global\_access) | Specifies whether to allow access to the load balancer from all regions. | `bool` | `false` | no |
 | <a name="input_machine_type"></a> [machine\_type](#input\_machine\_type) | The machine type for the WEKA backend instance. | `string` | `"z3-highmem-8-highlssd"` | no |
@@ -445,7 +449,7 @@ set_shared_vpc_peering = true
 | <a name="input_smb_protocol_gateways_number"></a> [smb\_protocol\_gateways\_number](#input\_smb\_protocol\_gateways\_number) | The number of virtual machines to deploy as SMB protocol gateways. | `number` | `0` | no |
 | <a name="input_smb_setup_protocol"></a> [smb\_setup\_protocol](#input\_smb\_setup\_protocol) | Specifies whether to configure SMB protocol cluster. | `bool` | `false` | no |
 | <a name="input_smbw_enabled"></a> [smbw\_enabled](#input\_smbw\_enabled) | Enables SMBW protocol. Allocate extra capacity for SMB-W cluster before creating the cluster. | `bool` | `true` | no |
-| <a name="input_source_image_id"></a> [source\_image\_id](#input\_source\_image\_id) | Source image for deployment (default: rocky-linux-8-v20240910). While other distributions may be compatible, only Rocky Linux 8.10 is officially tested with this Terraform module. | `string` | `"rocky-linux-8-v20240910"` | no |
+| <a name="input_source_image_id"></a> [source\_image\_id](#input\_source\_image\_id) | Source image for deployment (default: rocky-linux-8-v20261110). While other distributions may be compatible, only Rocky Linux 8.10 is officially tested with this Terraform module. | `string` | `"rocky-linux-8-v20261110"` | no |
 | <a name="input_ssh_public_key"></a> [ssh\_public\_key](#input\_ssh\_public\_key) | The SSH public key to pass to VMs. | `string` | `null` | no |
 | <a name="input_state_bucket_name"></a> [state\_bucket\_name](#input\_state\_bucket\_name) | The name of a bucket used for state storage in the cloud. | `string` | `""` | no |
 | <a name="input_stripe_width"></a> [stripe\_width](#input\_stripe\_width) | The stripe width is the number of blocks sharing a common protection set, which ranges from 3 to 16. By default, stripe\_width = cluster\_size - protection\_level - 1. The default value -1 means the stripe size is calculated automatically; otherwise, the specified value is used. | `number` | `-1` | no |
