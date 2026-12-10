@@ -32,7 +32,7 @@ func TagReplacements(ctx context.Context, project, zone, clusterName string, fai
 		if len(instance.NetworkInterfaces) == 0 {
 			continue
 		}
-		failed := failedIps[instance.NetworkInterfaces[0].GetNetworkIP()]
+		failed := failedIps[common.InstanceIp(instance)]
 		if failed {
 			tagged = append(tagged, instance.GetName())
 		}
