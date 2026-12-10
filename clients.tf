@@ -8,7 +8,7 @@ module "clients" {
   clients_name                 = "${var.prefix}-${var.cluster_name}-client"
   frontend_container_cores_num = var.clients_use_dpdk ? var.client_frontend_cores : 1
   machine_type                 = var.client_instance_type
-  backend_lb_ip                = google_compute_forwarding_rule.google_compute_forwarding_rule.ip_address
+  backend_lb_ip                = local.backend_lb_ip
   assign_public_ip             = local.assign_public_ip
   project_id                   = var.project_id
   region                       = var.region
@@ -22,6 +22,7 @@ module "clients" {
   nic_type                     = var.client_nic_type
   custom_data                  = var.clients_custom_data
   labels_map                   = var.labels_map
+  ip_stack_type                = var.ip_stack_type
   root_volume_size             = var.clients_root_volume_size
   weka_cgroups_mode            = var.clients_weka_cgroups_mode
   placement_policies           = local.placement_policies

@@ -5,6 +5,10 @@ locals {
   network_self_link         = var.vpc_name == "" ? one(google_compute_network.vpc_network.*.self_link) : one(data.google_compute_network.vpc_list_ids.*.self_link)
   vpc_name                  = var.vpc_name == "" ? one(google_compute_network.vpc_network.*.name) : var.vpc_name
   deployment_project_number = data.google_project.project.number
+  has_ipv6                  = var.ip_stack_type != "IPV4_ONLY"
+  ipv6_only                 = var.ip_stack_type == "IPV6_ONLY"
+  # the connector carries ipv4 only; ipv6-only deployments use direct vpc egress instead
+  create_connector = var.vpc_connector_id == "" && var.vpc_connector_range != "" && !local.ipv6_only
 }
 data "google_project" "project" {}
 
@@ -55,6 +59,7 @@ resource "google_compute_network" "vpc_network" {
   mtu                             = var.mtu_size
   routing_mode                    = "REGIONAL"
   delete_default_routes_on_create = var.subnet_autocreate_as_private
+  enable_ula_internal_ipv6        = local.has_ipv6 ? true : null
   depends_on                      = [google_project_service.project_compute, google_project_service.project_gcp_api]
 }
 
@@ -63,10 +68,27 @@ resource "google_compute_subnetwork" "subnetwork" {
   count                    = length(var.subnets) == 0 && length(var.subnets_range) > 0 ? local.subnets_number : 0
   project                  = local.network_project_id
   name                     = "${var.prefix}-subnet-${count.index}"
-  ip_cidr_range            = var.subnets_range[count.index]
+  ip_cidr_range            = local.ipv6_only ? null : var.subnets_range[count.index]
   region                   = var.region
   network                  = local.vpc_name
   private_ip_google_access = true
+  stack_type               = local.has_ipv6 ? var.ip_stack_type : null
+  # the first nic needs a public ipv6 to reach get.weka.io, the package repos and google apis
+  ipv6_access_type = local.has_ipv6 ? (local.ipv6_only && count.index == 0 ? "EXTERNAL" : "INTERNAL") : null
+  depends_on       = [google_compute_network.vpc_network]
+}
+
+# direct vpc egress needs an ipv4 range in the functions' own region, so they get a dual-stack subnet of their own
+resource "google_compute_subnetwork" "functions_subnetwork" {
+  count                    = local.ipv6_only ? 1 : 0
+  project                  = local.network_project_id
+  name                     = "${var.prefix}-subnet-functions"
+  ip_cidr_range            = var.functions_subnet_range
+  region                   = lookup(var.vpc_connector_region_map, var.region, var.region)
+  network                  = local.vpc_name
+  private_ip_google_access = true
+  stack_type               = "IPV4_IPV6"
+  ipv6_access_type         = "INTERNAL"
   depends_on               = [google_compute_network.vpc_network]
 }
 
@@ -163,6 +185,22 @@ resource "google_compute_firewall" "sg_private" {
   target_tags = ["backends"]
 }
 
+resource "google_compute_firewall" "sg_private_ipv6" {
+  count   = local.has_ipv6 && length(google_compute_subnetwork.subnetwork) > 0 ? 1 : 0
+  name    = "${var.prefix}-sg-all-ipv6"
+  project = local.network_project_id
+  network = local.vpc_name
+  source_ranges = compact(concat(
+    google_compute_subnetwork.subnetwork[*].internal_ipv6_prefix,
+    google_compute_subnetwork.subnetwork[*].external_ipv6_prefix,
+    google_compute_subnetwork.functions_subnetwork[*].internal_ipv6_prefix,
+  ))
+  allow {
+    protocol = "all"
+  }
+  target_tags = ["backends"]
+}
+
 #================ Vpc connector ==========================
 resource "google_project_service" "project_vpc" {
   for_each                   = toset(local.project_id_list)
@@ -174,7 +212,7 @@ resource "google_project_service" "project_vpc" {
 }
 
 resource "google_compute_subnetwork" "connector_subnet" {
-  count                    = var.vpc_connector_id == "" && var.vpc_connector_range != "" ? 1 : 0
+  count                    = local.create_connector ? 1 : 0
   name                     = "${var.prefix}-subnet-connector"
   project                  = local.network_project_id
   ip_cidr_range            = var.vpc_connector_range
@@ -201,7 +239,7 @@ resource "google_project_iam_member" "vpcaccess_network_user" {
 }
 
 resource "google_vpc_access_connector" "connector" {
-  count          = var.vpc_connector_id == "" && var.vpc_connector_range != "" ? 1 : 0
+  count          = local.create_connector ? 1 : 0
   provider       = google-beta
   project        = var.project_id
   name           = "${var.prefix}-connector"
@@ -232,6 +270,18 @@ resource "google_compute_firewall" "fw_hc" {
   # allow all access from GCP internal health check ranges
   source_ranges = ["130.211.0.0/22", "35.191.0.0/16", "35.235.240.0/20"]
   source_tags   = ["allow-health-check"]
+}
+
+resource "google_compute_firewall" "fw_hc_ipv6" {
+  count     = local.ipv6_only && var.vpc_name == "" ? 1 : 0
+  name      = "${var.prefix}-fw-allow-hc-ipv6"
+  direction = "INGRESS"
+  project   = local.network_project_id
+  network   = local.vpc_name
+  allow {
+    protocol = "tcp"
+  }
+  source_ranges = ["2600:2d00:1:b029::/64", "2600:2d00:1:1::/64"]
 }
 
 resource "google_compute_firewall" "fw_cloud_run" {

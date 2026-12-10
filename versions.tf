@@ -2,13 +2,13 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">=6.23.0"
+      version = ">=7.21.0"
     }
     # the compact placement policy sets max_distance, which is a GCP Preview field that only
     # the beta provider exposes
     google-beta = {
       source  = "hashicorp/google-beta"
-      version = ">=6.23.0"
+      version = ">=7.21.0"
     }
     archive = {
       source  = "hashicorp/archive"

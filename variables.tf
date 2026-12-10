@@ -310,8 +310,8 @@ variable "sg_custom_ingress_rules" {
 
 variable "source_image_id" {
   type        = string
-  description = "Source image for deployment (default: rocky-linux-8-v20240910). While other distributions may be compatible, only Rocky Linux 8.10 is officially tested with this Terraform module."
-  default     = "rocky-linux-8-v20240910"
+  description = "Source image for deployment (default: rocky-linux-8-v20261110). While other distributions may be compatible, only Rocky Linux 8.10 is officially tested with this Terraform module."
+  default     = "rocky-linux-8-v20261110"
 }
 
 variable "private_zone_name" {
@@ -688,7 +688,7 @@ variable "client_frontend_cores" {
 variable "client_source_image_id" {
   type        = string
   description = "Client Source image ID is set to Rocky 8.10. For the list of all supported Weka Client OSs please refer to: https://docs.weka.io/planning-and-installation/prerequisites-and-compatibility#operating-system"
-  default     = "rocky-linux-8-v20240910"
+  default     = "rocky-linux-8-v20261110"
 }
 
 variable "clients_use_dpdk" {
@@ -1061,4 +1061,27 @@ variable "weka_cgroups_mode" {
     condition     = var.weka_cgroups_mode == "auto" || var.weka_cgroups_mode == "force_v2"
     error_message = "Allowed weka_cgroups_mode values: [\"auto\", \"force_v2\"]."
   }
+}
+
+variable "ip_stack_type" {
+  type        = string
+  default     = "IPV4_ONLY"
+  description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4. IPV6_ONLY runs WEKA over IPv6."
+  validation {
+    condition     = contains(["IPV4_ONLY", "IPV4_IPV6", "IPV6_ONLY"], var.ip_stack_type)
+    error_message = "Allowed ip_stack_type values: [\"IPV4_ONLY\", \"IPV4_IPV6\", \"IPV6_ONLY\"]."
+  }
+  validation {
+    condition = var.ip_stack_type != "IPV6_ONLY" || (
+      length(var.subnets_name) == 0 && var.vpc_name == "" && !var.subnet_autocreate_as_private && var.cloud_run_image_prefix == null &&
+      var.nfs_protocol_gateways_number + var.smb_protocol_gateways_number + var.s3_protocol_gateways_number + var.data_services_number == 0
+    )
+    error_message = "IPV6_ONLY needs a public network created by this module and the Cloud Functions runtime, and does not support protocol gateways or data services yet."
+  }
+}
+
+variable "functions_subnet_range" {
+  type        = string
+  description = "IPv4 range of the dual-stack subnet the functions egress through when ip_stack_type is IPV6_ONLY"
+  default     = "10.9.0.0/24"
 }

@@ -155,3 +155,15 @@ variable "pkg_dev_dns_zone_name" {
   type        = string
   description = "Name of existing Private dns zone for domain pkg.dev."
 }
+
+variable "ip_stack_type" {
+  type        = string
+  default     = "IPV4_ONLY"
+  description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4."
+}
+
+variable "functions_subnet_range" {
+  type        = string
+  description = "IPv4 range of the dual-stack subnet the functions egress through when ip_stack_type is IPV6_ONLY"
+  default     = "10.9.0.0/24"
+}
