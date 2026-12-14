@@ -6,7 +6,7 @@ REF="$VERSION"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && REF="v$VERSION"
 STAMP=$(date +%Y%m%d%H%M%S)
 
-echo "==> [1/7] Checking the 4.x state"
+echo "==> [1/8] Checking the 4.x state"
 [ -f main.tf ] || { echo "main.tf not found in $(pwd)" >&2; exit 1; }
 NET=$(grep -m1 -o '^module\.[^.]*\.module\.network\[0\]\.' <<<"$(terraform state list)" | sed 's/\.$//') || true
 [ -n "$NET" ] || { echo "no module.<name>.module.network[0] in the state: not a 4.x deployment with a module-created network" >&2; exit 1; }
@@ -15,7 +15,7 @@ NAME="${MODULE#module.}"
 grep -q "^module \"$NAME\"" main.tf || { echo "module \"$NAME\" not found in main.tf" >&2; exit 1; }
 echo "    module: $MODULE"
 
-echo "==> [2/7] Reading the network values from the state"
+echo "==> [2/8] Reading the network values from the state"
 terraform show -json > "state-v4.$STAMP.json"
 q() { jq -r --arg m "$MODULE" "$1" "state-v4.$STAMP.json"; }
 RES='[.values.root_module | .. | objects | select(has("resources")) | .resources[]]'
@@ -36,15 +36,15 @@ echo "    private_dns_name  = $DNS_NAME"
 echo "    vpc_connector_id  = $CONNECTOR"
 echo "    assign_public_ip  = $PUBLIC_IP"
 
-echo "==> [3/7] Backing up main.tf and the state"
+echo "==> [3/8] Backing up main.tf and the state"
 cp main.tf "main.tf.v4.$STAMP.backup"
 terraform state pull > "terraform.tfstate.v4.$STAMP.backup"
 echo "    main.tf.v4.$STAMP.backup, terraform.tfstate.v4.$STAMP.backup"
 
-echo "==> [4/7] Removing the 4.x network module from the state (the network keeps running)"
+echo "==> [4/8] Removing the 4.x network module from the state (the network keeps running)"
 terraform state rm "$NET" | tail -1
 
-echo "==> [5/7] Updating main.tf to $REF"
+echo "==> [5/8] Updating main.tf to $REF"
 awk -v name="$NAME" -v ref="$REF" -v ver="$VERSION" -v vpc="$VPC_NAME" -v subnets="$SUBNETS" \
   -v zone="$ZONE_NAME" -v dns="$DNS_NAME" -v conn="$CONNECTOR" -v pip="$PUBLIC_IP" '
   $0 ~ "^module \"" name "\"" { inb = 1; depth = 0 }
@@ -73,22 +73,32 @@ awk -v name="$NAME" -v ref="$REF" -v ver="$VERSION" -v vpc="$VPC_NAME" -v subnet
 mv "main.tf.v5.$STAMP" main.tf
 grep -E "terraform-gcp-weka|version" main.tf | sed 's/^/    /' || true
 
-echo "==> [6/7] terraform init and plan"
+TEMPLATE="$MODULE.google_compute_instance_template.this"
+plan_v5() {
+  terraform plan -input=false -no-color -out="upgrade-v5.tfplan" > "$1"
+  grep -E '^Plan:' "$1" | sed 's/^/    /'
+  grep -E '^  # .* (will be destroyed|must be replaced|will be replaced)' "$1" | sed 's/^/    /' || true
+  if grep -qE '^  # .* will be destroyed' "$1"; then
+    echo "the plan destroys resources, see $1; stopping" >&2
+    exit 1
+  fi
+}
+
+echo "==> [6/8] terraform init and plan"
 terraform init -upgrade -input=false -no-color > "init-v5.$STAMP.log"
-terraform plan -input=false -no-color -out="upgrade-v5.tfplan" > "plan-v5.$STAMP.log"
-grep -E '^Plan:' "plan-v5.$STAMP.log" | sed 's/^/    /'
-grep -E '^  # .* (will be destroyed|must be replaced|will be replaced)' "plan-v5.$STAMP.log" | sed 's/^/    /' || true
-if grep -E '^  # .* will be destroyed' "plan-v5.$STAMP.log"; then
-  echo "the plan destroys resources, see plan-v5.$STAMP.log; nothing was applied" >&2
-  exit 1
-fi
+plan_v5 "plan-v5.$STAMP.log"
 if [ "${AUTO_APPROVE:-}" != "1" ]; then
-  read -r -p "Apply this plan? [y/N] " answer
-  [ "$answer" = "y" ] || { echo "aborted, nothing applied (restore: cp main.tf.v4.$STAMP.backup main.tf && terraform state push -force terraform.tfstate.v4.$STAMP.backup)"; exit 1; }
+  read -r -p "Apply this plan, then replace the backend instance template? [y/N] " answer
+  [ "$answer" = "y" ] || { echo "aborted, nothing applied (restore: cp main.tf.v4.$STAMP.backup main.tf && terraform init -upgrade && terraform state push -force terraform.tfstate.v4.$STAMP.backup)"; exit 1; }
 fi
 
-echo "==> [7/7] terraform apply"
+echo "==> [7/8] terraform apply"
 terraform apply -input=false -no-color upgrade-v5.tfplan > "apply-v5.$STAMP.log" 2>&1 || { echo "apply failed, see apply-v5.$STAMP.log" >&2; exit 1; }
+grep -E '^Apply complete' "apply-v5.$STAMP.log" | sed 's/^/    /'
 rm -f upgrade-v5.tfplan
-terraform plan -input=false -no-color -detailed-exitcode > /dev/null || { echo "terraform plan is not clean after the apply, see apply-v5.$STAMP.log" >&2; exit 1; }
+
+echo "==> [8/8] Replacing the backend instance template"
+terraform apply -input=false -no-color -auto-approve -replace="$TEMPLATE" -target="$TEMPLATE" > "apply-template-v5.$STAMP.log" 2>&1 || { echo "template replacement failed, see apply-template-v5.$STAMP.log" >&2; exit 1; }
+grep -E '^Apply complete' "apply-template-v5.$STAMP.log" | sed 's/^/    /'
+terraform plan -input=false -no-color -detailed-exitcode > /dev/null || { echo "terraform plan is not clean after the upgrade" >&2; exit 1; }
 echo "==> Done: $MODULE runs $REF. Next: ./replace-backends.sh"
