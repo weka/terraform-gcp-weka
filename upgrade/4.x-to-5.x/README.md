@@ -26,12 +26,17 @@ The script:
    values from step 1.
 5. Runs `terraform init -upgrade` and `terraform plan`. It stops if the plan destroys anything.
    The expected plan replaces only the function source zip and updates the three functions
-   and the scale-down workflow. The backend instance template is kept: it matches 5.x, and its
-   NICs stay on the same subnets.
-6. Asks for confirmation (`AUTO_APPROVE=1` skips it), applies, and checks that
-   `terraform plan` shows no changes.
+   and the scale-down workflow.
+6. Asks for confirmation (`AUTO_APPROVE=1` skips it), then applies.
+7. Replaces the backend instance template with
+   `terraform apply -replace=<template> -target=<template>`, so new backends get the 5.x
+   template. The template ignores `network_interface` changes, so it is not replaced on its
+   own. It is replaced in a separate apply: in the same plan as the function updates, the
+   google provider fails with `Provider produced inconsistent final plan`. The template keeps
+   its name, so the functions need no update. Then the script checks that `terraform plan`
+   shows no changes.
 
-The network and the running backends are not touched.
+The network and the running backends are not touched. Step 2 replaces the backends.
 
 To roll back before the apply:
 
