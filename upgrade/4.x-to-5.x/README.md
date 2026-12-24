@@ -13,7 +13,10 @@ VPCs and the peerings are unused and are deleted. The cluster keeps serving IO t
 
 Requirements: `terraform`, `jq`, `gcloud` signed in with rights on the deployment and network
 projects. Run both scripts from the Terraform root that holds the 4.x state and `main.tf`, in a
-change window with no resize, clusterize or terminate in progress.
+change window with no resize, clusterize or terminate in progress. Terraform runs with
+`-input=false`, so give every root variable without a default a value first, for example
+`export TF_VAR_get_weka_io_token=...`. The script checks that `terraform plan` works before it
+changes anything.
 
 ## 1. Upgrade the module
 
@@ -22,8 +25,10 @@ NEW_RANGES="10.10.0.0/24 10.11.0.0/24 10.12.0.0/24 10.13.0.0/24 10.14.0.0/24 10.
   ./upgrade-4-to-5.sh [version]      # version defaults to 5.0.2
 ```
 
-`NEW_RANGES` holds N-1 ranges, one for each NIC except the first. They must not overlap the 4.x
-ranges or any network peered with the 4.x VPCs.
+N is the number of NICs on the 4.x backends, read from their instance template. 4.x can have
+more VPCs than that: the extra VPCs get no new subnet. `NEW_RANGES` holds N-1 ranges, one for
+each NIC except the first. They must not overlap the 4.x ranges or any network peered with the
+4.x VPCs.
 
 The script:
 
@@ -36,8 +41,8 @@ The script:
 4. Removes `module.<name>.module.network[0]` from the state. The network keeps running.
 5. Sets the module source to the new version and adds `vpc_name`, `subnets_name`,
    `private_zone_name`, `private_dns_name`, `vpc_connector_id` and `assign_public_ip`.
-6. Runs `terraform init -upgrade`, `terraform plan` (it stops if the plan destroys anything),
-   and `terraform apply`.
+6. Runs `terraform init -upgrade`, `terraform plan` and `terraform apply`. It stops before the
+   apply if the plan fails or destroys anything, and prints the roll-back commands.
 7. Replaces the backend instance template with
    `terraform apply -replace=<template> -target=<template>`, so new backends get the new
    subnets. The template ignores `network_interface` changes, so it is not replaced on its own.
