@@ -12,7 +12,7 @@ module "nfs_protocol_gateways" {
   region                       = var.region
   source_image_id              = var.source_image_id
   gateways_number              = var.nfs_protocol_gateways_number
-  gateways_name                = "${var.prefix}-${var.cluster_name}-nfs-protocol-gateway"
+  gateways_name                = local.gateways_name
   protocol                     = "NFS"
   secondary_ips_per_nic        = var.nfs_protocol_gateway_secondary_ips_per_nic
   machine_type                 = var.nfs_protocol_gateway_machine_type
@@ -31,6 +31,7 @@ module "nfs_protocol_gateways" {
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
   labels_map                   = var.labels_map
+  module_version               = local.module_release
   ip_stack_type                = var.ip_stack_type
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
@@ -48,7 +49,7 @@ module "smb_protocol_gateways" {
   region                       = var.region
   source_image_id              = var.source_image_id
   gateways_number              = var.smb_protocol_gateways_number
-  gateways_name                = "${var.prefix}-${var.cluster_name}-smb-protocol-gateway"
+  gateways_name                = local.smb_gateways_name
   protocol                     = "SMB"
   setup_protocol               = var.smb_setup_protocol
   secondary_ips_per_nic        = var.smb_protocol_gateway_secondary_ips_per_nic
@@ -70,6 +71,7 @@ module "smb_protocol_gateways" {
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
   labels_map                   = var.labels_map
+  module_version               = local.module_release
   ip_stack_type                = var.ip_stack_type
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type
@@ -87,7 +89,7 @@ module "s3_protocol_gateways" {
   region                       = var.region
   source_image_id              = var.source_image_id
   gateways_number              = var.s3_protocol_gateways_number
-  gateways_name                = "${var.prefix}-${var.cluster_name}-s3-protocol-gateway"
+  gateways_name                = local.s3_gateways_name
   protocol                     = "S3"
   setup_protocol               = var.s3_setup_protocol
   secondary_ips_per_nic        = 0
@@ -106,6 +108,7 @@ module "s3_protocol_gateways" {
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
   labels_map                   = var.labels_map
+  module_version               = local.module_release
   ip_stack_type                = var.ip_stack_type
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type

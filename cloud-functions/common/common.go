@@ -401,7 +401,11 @@ func GetWekaJrpcPool(ctx context.Context, project, zone, instanceGroup, username
 	return
 }
 
-func GetInstancesByLabel(ctx context.Context, project, zone, labelKey, labelValue string) (instances []*computepb.Instance, err error) {
+func GetInstancesByLabel(ctx context.Context, project, zone, labelKey, labelValue string) ([]*computepb.Instance, error) {
+	return GetInstancesByFilter(ctx, project, zone, fmt.Sprintf("labels.%s=%s", labelKey, labelValue))
+}
+
+func GetInstancesByFilter(ctx context.Context, project, zone, filter string) (instances []*computepb.Instance, err error) {
 	instanceClient, err := compute.NewInstancesRESTClient(ctx)
 	if err != nil {
 		log.Error().Err(err).Send()
@@ -409,11 +413,10 @@ func GetInstancesByLabel(ctx context.Context, project, zone, labelKey, labelValu
 	}
 	defer instanceClient.Close()
 
-	labelFilter := fmt.Sprintf("labels.%s=%s", labelKey, labelValue)
 	listInstanceRequest := &computepb.ListInstancesRequest{
 		Project: project,
 		Zone:    zone,
-		Filter:  &labelFilter,
+		Filter:  &filter,
 	}
 
 	listInstanceIter := instanceClient.List(ctx, listInstanceRequest)
@@ -424,13 +427,13 @@ func GetInstancesByLabel(ctx context.Context, project, zone, labelKey, labelValu
 			break
 		}
 		if err2 != nil {
-			err = fmt.Errorf("error getting next instances by label: %w", err2)
+			err = fmt.Errorf("error getting next instances by filter %q: %w", filter, err2)
 			log.Error().Err(err).Send()
 			break
 		}
 		instances = append(instances, resp)
 	}
-	log.Debug().Msgf("Found %d instances with label %s=%s", len(instances), labelKey, labelValue)
+	log.Debug().Msgf("Found %d instances with filter %s", len(instances), filter)
 	return
 }
 
@@ -500,6 +503,25 @@ func UpdateStateNfsMigrated(ctx context.Context, bucket, object string) (err err
 	state.NfsInstancesMigrated = true
 	err = RetryWriteState(stateHandler, ctx, state)
 	return
+}
+
+func UpdateStateClusterGuid(ctx context.Context, bucket, object, clusterGuid string) (err error) {
+	client, err := storage.NewClient(ctx)
+	if err != nil {
+		return fmt.Errorf("failed creating storage client: %w", err)
+	}
+	defer client.Close()
+
+	id, err := LockBucket(ctx, client, bucket, object)
+	defer UnlockBucket(ctx, client, bucket, object, id)
+
+	stateHandler := client.Bucket(bucket).Object(object)
+	state, err := ReadState(stateHandler, ctx)
+	if err != nil {
+		return
+	}
+	state.ClusterGuid = clusterGuid
+	return RetryWriteState(stateHandler, ctx, state)
 }
 
 func UpdateStateReporting(ctx context.Context, bucket, object string, report protocol.Report) (err error) {

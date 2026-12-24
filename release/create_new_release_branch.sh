@@ -17,6 +17,11 @@ fi
 
 git checkout "$base_branch"
 git pull
+# commit the bump on the base branch, so the next release branch starts from it
+echo "${new_tag#v}" > VERSION
+git add VERSION
+git commit -m "chore: release $new_tag"
+git push
 git checkout -b "$base_branch-$new_tag"
 git push --set-upstream origin "$base_branch-$new_tag"
 

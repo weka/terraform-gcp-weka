@@ -10,7 +10,7 @@ import (
 	"github.com/weka/go-cloud-lib/protocol"
 )
 
-func ClusterizeFinalization(ctx context.Context, project, zone, instanceGroup, bucket, object string, protocolGw protocol.ProtocolGW) (err error) {
+func ClusterizeFinalization(ctx context.Context, project, zone, instanceGroup, bucket, object string, protocolGw protocol.ProtocolGW, clusterGuid string) (err error) {
 	log.Info().Msg("Finalizing clusterization")
 
 	client, err := storage.NewClient(ctx)
@@ -55,6 +55,7 @@ func ClusterizeFinalization(ctx context.Context, project, zone, instanceGroup, b
 
 	state.Instances = []protocol.Vm{}
 	state.Clusterized = true
+	state.ClusterGuid = clusterGuid
 	err = common.RetryWriteState(stateHandler, ctx, state)
 
 	return

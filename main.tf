@@ -207,7 +207,8 @@ resource "google_compute_instance_template" "this" {
   }
 
   metadata = {
-    ssh-keys = "${var.vm_username}:${local.ssh_public_key}"
+    ssh-keys            = "${var.vm_username}:${local.ssh_public_key}"
+    weka_module_version = local.module_release
   }
 
   scheduling {

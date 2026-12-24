@@ -193,3 +193,9 @@ variable "ip_stack_type" {
   default     = "IPV4_ONLY"
   description = "IP stack of the WEKA subnets and instance NICs. IPV4_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4."
 }
+
+variable "module_version" {
+  type        = string
+  description = "Release of the terraform-gcp-weka module that created the instance, reported to WEKA Home."
+  default     = ""
+}

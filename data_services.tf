@@ -7,7 +7,7 @@ module "data_services" {
   region                       = var.region
   source_image_id              = var.source_image_id
   data_services_number         = var.data_services_number
-  data_services_name           = "${var.prefix}-${var.cluster_name}-data-services"
+  data_services_name           = local.data_services_name
   machine_type                 = var.data_services_instance_type
   yum_repository_appstream_url = var.yum_repository_appstream_url
   yum_repository_baseos_url    = var.yum_repository_baseos_url
@@ -22,6 +22,7 @@ module "data_services" {
   deploy_function_url          = format("%s%s", local.internal_function_uri, "?action=deploy")
   report_function_url          = format("%s%s", local.internal_function_uri, "?action=report")
   labels_map                   = var.labels_map
+  module_version               = local.module_release
   ip_stack_type                = var.ip_stack_type
   placement_policies           = local.placement_policies
   reservation_consume_type     = var.reservation_consume_type

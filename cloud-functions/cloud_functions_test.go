@@ -30,7 +30,7 @@ func Test_bunch(t *testing.T) {
 	stateName := "state"
 
 	ctx := context.TODO()
-	err := clusterize_finalization.ClusterizeFinalization(ctx, project, zone, instanceGroup, bucket, stateName, "")
+	err := clusterize_finalization.ClusterizeFinalization(ctx, project, zone, instanceGroup, bucket, stateName, "", "")
 	if err != nil {
 		t.Log("bunch test passed")
 	} else {
