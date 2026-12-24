@@ -1,0 +1,7 @@
+locals {
+  # VERSION is stamped by release/create_new_release_branch.sh. Terraform keeps .git when it downloads a
+  # module from git or the registry, so a branch or dev deployment also reports the exact commit.
+  git_head       = try(trimspace(file("${path.module}/.git/HEAD")), "")
+  git_commit     = try(regex("^[0-9a-f]{7}", file("${path.module}/.git/${trimprefix(local.git_head, "ref: ")}")), regex("^[0-9a-f]{7}", local.git_head), "")
+  module_version = join("+", compact([trimspace(file("${path.module}/VERSION")), local.git_commit]))
+}
