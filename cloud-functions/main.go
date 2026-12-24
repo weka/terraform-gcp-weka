@@ -25,9 +25,11 @@ import (
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/tag_replacements"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/terminate"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/terminate_cluster"
+	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/weka_home"
 	clusterizeCommon "github.com/weka/go-cloud-lib/clusterize"
 	"github.com/weka/go-cloud-lib/protocol"
 	"github.com/weka/go-cloud-lib/scale_down"
+	"github.com/weka/go-cloud-lib/wekahome"
 )
 
 func respondWithErr(w http.ResponseWriter, err error, status int) {
@@ -123,6 +125,8 @@ func CloudInternal(w http.ResponseWriter, r *http.Request) {
 		ScaleUp(w, r)
 	case "tag_replacements":
 		TagReplacements(w, r)
+	case "report_weka_home":
+		ReportWekaHome(w, r)
 	default:
 		respondWithText(w, "Unknown action: %s", action)
 	}
@@ -426,6 +430,7 @@ func ScaleUp(w http.ResponseWriter, r *http.Request) {
 	yumRepositoryBaseosUrl := os.Getenv("YUM_REPOSITORY_BASEOS_URL")
 	yumRepositoryAppstreamUrl := os.Getenv("YUM_REPOSITORY_APPSTREAM_URL")
 	proxyUrl := os.Getenv("PROXY_URL")
+	moduleVersion := os.Getenv("MODULE_VERSION")
 	functionRootUrl := fmt.Sprintf("https://%s", r.Host)
 	instanceGroup := os.Getenv("INSTANCE_GROUP")
 	usernameId := os.Getenv("USER_NAME_ID")
@@ -470,7 +475,7 @@ func ScaleUp(w http.ResponseWriter, r *http.Request) {
 		for i := backendsNumber; i < state.DesiredSize+replacing; i++ {
 			instanceName := fmt.Sprintf("%s-%s%03d", clusterName, currentTime, i)
 			log.Info().Msgf("creating new backend instance: %s", instanceName)
-			if err := scale_up.CreateBackendInstance(ctx, project, zone, backendTemplate, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl); err != nil {
+			if err := scale_up.CreateBackendInstance(ctx, project, zone, backendTemplate, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl, moduleVersion); err != nil {
 				err = fmt.Errorf("instance %s creation failed %s.", instanceName, err)
 				log.Error().Err(err).Send()
 				respondWithErr(w, err, http.StatusBadRequest)
@@ -529,7 +534,7 @@ func ScaleUp(w http.ResponseWriter, r *http.Request) {
 		for i := nfsGatewaysNumber; i < nfsDesiredSize; i++ {
 			instanceName := fmt.Sprintf("%s-%s%03d", nfsGatewaysName, currentTime, i)
 			log.Info().Msgf("creating new NFS instance: %s", instanceName)
-			if err := scale_up.CreateNFSInstance(ctx, project, zone, nfsTemplateName, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl); err != nil {
+			if err := scale_up.CreateNFSInstance(ctx, project, zone, nfsTemplateName, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl, moduleVersion); err != nil {
 				err = fmt.Errorf("instance %s creation failed %s", instanceName, err)
 				log.Error().Err(err).Send()
 				respondWithErr(w, err, http.StatusBadRequest)
@@ -610,6 +615,47 @@ func TagReplacements(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respondWithText(w, "instances to replace (%d): [%s]", len(tagged), strings.Join(tagged, ","))
+}
+
+func ReportWekaHome(w http.ResponseWriter, r *http.Request) {
+	cfg := weka_home.Config{
+		Project:                 os.Getenv("PROJECT"),
+		Zone:                    os.Getenv("ZONE"),
+		Region:                  os.Getenv("REGION"),
+		ClusterName:             os.Getenv("CLUSTER_NAME"),
+		Bucket:                  os.Getenv("BUCKET"),
+		StateObject:             os.Getenv("STATE_OBJ_NAME"),
+		SecretId:                os.Getenv("WEKA_HOME_SECRET_ID"),
+		ModuleVersion:           os.Getenv("MODULE_VERSION"),
+		BaseUrl:                 os.Getenv("WEKA_HOME_URL"),
+		ProxyUrl:                os.Getenv("PROXY_URL"),
+		InstanceGroup:           os.Getenv("INSTANCE_GROUP"),
+		UsernameId:              os.Getenv("USER_NAME_ID"),
+		DeploymentPasswordId:    os.Getenv("DEPLOYMENT_PASSWORD_ID"),
+		AdminPasswordId:         os.Getenv("ADMIN_PASSWORD_ID"),
+		ClientsName:             os.Getenv("CLIENTS_NAME"),
+		DataServicesName:        os.Getenv("DATA_SERVICES_NAME"),
+		NfsProtocolGatewaysName: os.Getenv("NFS_PROTOCOL_GATEWAYS_NAME"),
+		SmbProtocolGatewaysName: os.Getenv("SMB_PROTOCOL_GATEWAYS_NAME"),
+		S3ProtocolGatewaysName:  os.Getenv("S3_PROTOCOL_GATEWAYS_NAME"),
+	}
+	if cfg.SecretId == "" {
+		respondWithText(w, "weka home reporting is disabled")
+		return
+	}
+
+	err := weka_home.Report(r.Context(), cfg)
+	if errors.Is(err, wekahome.ErrEmptySnapshot) {
+		respondWithText(w, "no instances to report to weka home yet")
+		return
+	}
+	if err != nil {
+		err = fmt.Errorf("failed reporting to weka home: %w", err)
+		log.Error().Err(err).Send()
+		respondWithErr(w, err, http.StatusBadRequest)
+		return
+	}
+	respondWithText(w, "reported to weka home")
 }
 
 func Transient(w http.ResponseWriter, r *http.Request) {

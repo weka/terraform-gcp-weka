@@ -18,6 +18,10 @@ fi
 git checkout "$base_branch"
 git pull
 git checkout -b "$base_branch-$new_tag"
+echo "${new_tag#v}" > VERSION
+git add VERSION
+# VERSION may already hold this tag
+git diff --cached --quiet || git commit -m "chore: release $new_tag"
 git push --set-upstream origin "$base_branch-$new_tag"
 
 capitalized_base_branch=$(echo "$base_branch" | awk '{print toupper(substr($0, 1, 1)) tolower(substr($0, 2))}')
