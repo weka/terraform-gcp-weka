@@ -53,6 +53,18 @@ The script:
 The script asks for confirmation twice: before it changes the network, and before the apply.
 `AUTO_APPROVE=1` skips both. Running backends are not touched.
 
+Before each step that needs Google credentials, the script checks the gcloud login and the
+application-default credentials that Terraform uses. If a reauth policy has expired them
+(`invalid_rapt`), it runs `gcloud auth login --update-adc` and continues. If they expire during
+`terraform apply`, it signs in again, makes a new plan and applies that. With `AUTO_APPROVE=1` or
+without a terminal, it stops and tells you to sign in.
+
+If the script stops, run it again with the same `NEW_RANGES` and version. Before step 7 it
+starts over: existing subnets are kept and the firewall rules are set again. After step 7 it
+finds the network gone from the state and `subnets_name` in `main.tf`, and resumes at step 8
+with a new plan. Step 9 is skipped if the template is already on the new subnets, so a run after a
+successful upgrade changes nothing.
+
 To roll back before the apply:
 
 ```bash
