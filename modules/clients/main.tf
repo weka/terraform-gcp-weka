@@ -77,7 +77,8 @@ resource "google_compute_instance" "this" {
   metadata_startup_script = local.vms_custom_data
 
   metadata = {
-    ssh-keys = "${var.vm_username}:${var.ssh_public_key}"
+    ssh-keys            = "${var.vm_username}:${var.ssh_public_key}"
+    weka_module_version = var.module_version
   }
 
   service_account {
@@ -106,6 +107,6 @@ resource "google_compute_instance" "this" {
   })
   lifecycle {
     # a new default image must not replace running clients; only newly created ones pick it up
-    ignore_changes = [network_interface, metadata_startup_script, boot_disk[0].initialize_params[0].image]
+    ignore_changes = [network_interface, metadata_startup_script, boot_disk[0].initialize_params[0].image, metadata["weka_module_version"]]
   }
 }

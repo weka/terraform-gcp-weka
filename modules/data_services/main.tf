@@ -124,8 +124,12 @@ resource "google_compute_instance_from_template" "this" {
   name                     = "${var.data_services_name}-instance-${count.index}"
   zone                     = var.zone
   source_instance_template = google_compute_instance_template.this.self_link
-  can_ip_forward           = false
-  depends_on               = [google_compute_instance_template.this]
+  # the version is set here, not in the template: a template is immutable, so a version in it would replace the
+  # template on every release. metadata set here replaces the template's, so its items are repeated
+  metadata                = merge(google_compute_instance_template.this.metadata, { weka_module_version = var.module_version })
+  metadata_startup_script = google_compute_instance_template.this.metadata_startup_script
+  can_ip_forward          = false
+  depends_on              = [google_compute_instance_template.this]
   labels = merge(var.labels_map, {
     goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
   })
