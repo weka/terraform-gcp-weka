@@ -11,6 +11,10 @@ locals {
   state_bucket            = var.state_bucket_name == "" ? google_storage_bucket.weka_deployment[0].name : var.state_bucket_name
   install_weka_url        = var.install_weka_url != "" ? var.install_weka_url : "https://$TOKEN@get.weka.io/dist/v1/install/${var.weka_version}/${var.weka_version}"
   gateways_name           = "${var.prefix}-${var.cluster_name}-nfs-protocol-gateway"
+  smb_gateways_name       = "${var.prefix}-${var.cluster_name}-smb-protocol-gateway"
+  s3_gateways_name        = "${var.prefix}-${var.cluster_name}-s3-protocol-gateway"
+  clients_name            = "${var.prefix}-${var.cluster_name}-client"
+  data_services_name      = "${var.prefix}-${var.cluster_name}-data-services"
 
   # common function for multiple actions
   cloud_internal_function_name = "${var.prefix}-${var.cluster_name}-weka-functions"
@@ -73,13 +77,21 @@ locals {
     YUM_REPOSITORY_BASEOS_URL    = var.yum_repository_baseos_url
     YUM_REPOSITORY_APPSTREAM_URL = var.yum_repository_appstream_url
     BACKEND_TEMPLATE             = google_compute_instance_template.this.id
+    MODULE_VERSION               = local.module_version
     RESOURCE_POLICY              = local.placement_policy_self_link
     MAX_CONCURRENT_REPLACEMENTS  = var.max_concurrent_replacements
     # SMBW
     CREATE_CONFIG_FS = (var.smbw_enabled && var.smb_setup_protocol) || var.s3_setup_protocol
     # Weka proxy url
-    PROXY_URL                     = var.proxy_url
-    WEKA_HOME_URL                 = var.weka_home_url
+    PROXY_URL     = var.proxy_url
+    WEKA_HOME_URL = var.weka_home_url
+    # for report_weka_home
+    WEKA_HOME_SECRET_ID           = var.weka_home_reporting_enabled ? google_secret_manager_secret.weka_home[0].id : ""
+    CLIENTS_NAME                  = var.clients_number > 0 ? local.clients_name : ""
+    DATA_SERVICES_NAME            = var.data_services_number > 0 ? local.data_services_name : ""
+    NFS_PROTOCOL_GATEWAYS_NAME    = var.nfs_protocol_gateways_number > 0 ? local.gateways_name : ""
+    SMB_PROTOCOL_GATEWAYS_NAME    = var.smb_protocol_gateways_number > 0 ? local.smb_gateways_name : ""
+    S3_PROTOCOL_GATEWAYS_NAME     = var.s3_protocol_gateways_number > 0 ? local.s3_gateways_name : ""
     DOWN_BACKENDS_REMOVAL_TIMEOUT = var.debug_down_backends_removal_timeout
     BACKEND_LB_IP                 = local.backend_lb_ip
     TRACES_PER_FRONTEND           = var.traces_per_ionode

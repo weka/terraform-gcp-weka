@@ -41,7 +41,7 @@ func getInstanceTemplate(ctx context.Context, project, template string) (*comput
 	return getInstanceTemplateByName(ctx, project, templateName)
 }
 
-func CreateBackendInstance(ctx context.Context, project, zone, template, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl string) (err error) {
+func CreateBackendInstance(ctx context.Context, project, zone, template, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl, moduleVersion string) (err error) {
 	instancesClient, err := compute.NewInstancesRESTClient(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to create instances client")
@@ -153,25 +153,12 @@ func CreateBackendInstance(ctx context.Context, project, zone, template, resourc
 		return
 	}
 
-	items := []*computepb.Items{
-		{
-			Key:   proto.String("startup-script"),
-			Value: &startUpScript,
-		},
-	}
-
-	for _, item := range instanceTemplate.Properties.Metadata.Items {
-		items = append(items, &computepb.Items{
-			Key:   item.Key,
-			Value: item.Value,
-		})
-	}
-
 	instanceResource := &computepb.Instance{
 		Name: proto.String(instanceName),
-		Metadata: &computepb.Metadata{
-			Items: items,
-		},
+		Metadata: instanceMetadata(instanceTemplate, moduleVersion, &computepb.Items{
+			Key:   proto.String("startup-script"),
+			Value: &startUpScript,
+		}),
 	}
 
 	// Compact placement policy: explicitly attach the resource policy so collocation is
@@ -196,7 +183,7 @@ func CreateBackendInstance(ctx context.Context, project, zone, template, resourc
 	return
 }
 
-func CreateNFSInstance(ctx context.Context, project, zone, templateName, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl string) (err error) {
+func CreateNFSInstance(ctx context.Context, project, zone, templateName, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl, moduleVersion string) (err error) {
 	instancesClient, err := compute.NewInstancesRESTClient(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to create instances client")
@@ -211,7 +198,8 @@ func CreateNFSInstance(ctx context.Context, project, zone, templateName, resourc
 	}
 
 	instanceResource := &computepb.Instance{
-		Name: proto.String(instanceName),
+		Name:     proto.String(instanceName),
+		Metadata: instanceMetadata(instanceTemplate, moduleVersion),
 	}
 
 	// Compact placement policy: explicitly attach the resource policy so collocation is
@@ -232,6 +220,17 @@ func CreateNFSInstance(ctx context.Context, project, zone, templateName, resourc
 		log.Error().Msgf("Instance creation failed: %s", err)
 	}
 	return
+}
+
+// instanceMetadata stamps the module version on the instance rather than the template: the template is immutable,
+// so a version in it would replace the template on every release. Metadata sent with the insert replaces the
+// template's, so its items are copied too
+func instanceMetadata(template *computepb.InstanceTemplate, moduleVersion string, items ...*computepb.Items) *computepb.Metadata {
+	items = append(items, template.GetProperties().GetMetadata().GetItems()...)
+	if moduleVersion != "" {
+		items = append(items, &computepb.Items{Key: proto.String("weka_module_version"), Value: proto.String(moduleVersion)})
+	}
+	return &computepb.Metadata{Items: items}
 }
 
 func MigrateExistingNFSInstances(

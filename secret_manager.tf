@@ -70,6 +70,24 @@ resource "google_secret_manager_secret_version" "user_secret_key" {
   }
 }
 
+# the function registers the deployment on its first run and writes the deployment id and private key here
+resource "google_secret_manager_secret" "weka_home" {
+  count     = var.weka_home_reporting_enabled ? 1 : 0
+  secret_id = "${var.prefix}-${var.cluster_name}-weka-home"
+  project   = var.project_id
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+  labels = merge(var.labels_map, {
+    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+  })
+  depends_on = [google_project_service.secret_manager]
+}
+
 resource "google_secret_manager_secret" "secret_token" {
   count     = var.get_weka_io_token != "" ? 1 : 0
   project   = var.project_id

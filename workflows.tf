@@ -148,6 +148,25 @@ resource "google_workflows_workflow" "scale_up" {
           auth:
             type: OIDC
       result: ScaleUpResult
+  %{if var.weka_home_reporting_enabled}
+  - report_weka_home:
+      try:
+        call: http.post
+        args:
+            url: ${local.internal_function_uri}
+            query:
+              action: report_weka_home
+            auth:
+              type: OIDC
+      except:
+        as: e
+        steps:
+          - log_report_weka_home_failure:
+              call: sys.log
+              args:
+                severity: WARNING
+                json: $${e}
+  %{endif}
   - returnOutput:
       return: $${ScaleUpResult}
 EOF
