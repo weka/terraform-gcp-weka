@@ -23,6 +23,8 @@ MODULE="${NET%.module.network\[0\]}"
 NAME="${MODULE#module.}"
 TEMPLATE="$MODULE.google_compute_instance_template.this"
 grep -q "^module \"$NAME\"" main.tf || { echo "module \"$NAME\" not found in main.tf" >&2; exit 1; }
+terraform plan -input=false -refresh=false -lock=false -no-color > /dev/null ||
+  { echo "terraform plan fails on the 4.x main.tf (export TF_VAR_<name> for each variable without a default); nothing was changed" >&2; exit 1; }
 echo "    module: $MODULE"
 
 echo "==> [2/9] Reading the 4.x network from the state"
@@ -42,8 +44,8 @@ read -r -a SG_ALL <<<"$(q "map(select(.address | startswith(\"$NET.google_comput
 for v in VPC_NAME NETWORK_PROJECT ZONE_NAME DNS_NAME CONNECTOR REGION; do
   [ -n "${!v}" ] && [ "${!v}" != "null" ] || { echo "could not read $v from the state" >&2; exit 1; }
 done
-N=${#OLD_SUBNETS[@]}
-[ "$N" -gt 1 ] || { echo "found $N subnets in the state, nothing to consolidate" >&2; exit 1; }
+N=$(at "$TEMPLATE" 'network_interface | length')
+[ "$N" -gt 1 ] || { echo "the backends have $N NIC, nothing to consolidate" >&2; exit 1; }
 read -r -a NEW_RANGES <<<"${NEW_RANGES:?set NEW_RANGES to $((N - 1)) space separated CIDRs for NICs 1..$((N - 1)), not overlapping ${OLD_RANGES[*]}}"
 [ "${#NEW_RANGES[@]}" -eq $((N - 1)) ] || { echo "NEW_RANGES needs $((N - 1)) ranges, got ${#NEW_RANGES[@]}" >&2; exit 1; }
 PREFIX="${VPC_NAME%-vpc-0}"
@@ -53,6 +55,7 @@ SUBNETS_JSON=$(printf '%s\n' "${NEW_SUBNETS[@]}" | jq -R . | jq -sc .)
 ALL_RANGES=$(IFS=,; echo "${OLD_RANGES[*]},${NEW_RANGES[*]}")
 echo "    vpc_name          = $VPC_NAME (project $NETWORK_PROJECT, region $REGION)"
 echo "    4.x subnets       = ${OLD_SUBNETS[*]} (${OLD_RANGES[*]})"
+echo "    backend NICs      = $N"
 echo "    subnets_name      = $SUBNETS_JSON"
 echo "    new subnet ranges = ${NEW_RANGES[*]}"
 echo "    private_zone_name = $ZONE_NAME"
@@ -118,12 +121,14 @@ echo "    main.tf now runs $REF"
 
 echo "==> [8/9] terraform init, plan and apply"
 terraform init -upgrade -input=false -no-color > "init-v5.$STAMP.log"
-terraform plan -input=false -no-color -out="upgrade-v5.tfplan" > "plan-v5.$STAMP.log"
+RESTORE="cp main.tf.v4.$STAMP.backup main.tf && terraform init -upgrade && terraform state push -force terraform.tfstate.v4.$STAMP.backup"
+terraform plan -input=false -no-color -out="upgrade-v5.tfplan" > "plan-v5.$STAMP.log" 2>&1 ||
+  { echo "terraform plan failed, see plan-v5.$STAMP.log; nothing was applied" >&2; echo "restore: $RESTORE" >&2; exit 1; }
 grep -E '^Plan:' "plan-v5.$STAMP.log" | sed 's/^/    /'
 grep -E '^  # .* (will be destroyed|must be replaced|will be replaced)' "plan-v5.$STAMP.log" | sed 's/^/    /' || true
 if grep -qE '^  # .* will be destroyed' "plan-v5.$STAMP.log"; then
   echo "the plan destroys resources, see plan-v5.$STAMP.log; nothing was applied" >&2
-  echo "restore: cp main.tf.v4.$STAMP.backup main.tf && terraform init -upgrade && terraform state push -force terraform.tfstate.v4.$STAMP.backup" >&2
+  echo "restore: $RESTORE" >&2
   exit 1
 fi
 confirm "Apply this plan, then replace the backend instance template?"
