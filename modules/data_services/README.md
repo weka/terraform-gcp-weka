@@ -35,6 +35,7 @@ No modules.
 | <a name="input_ip_stack_type"></a> [ip\_stack\_type](#input\_ip\_stack\_type) | IP stack of the WEKA subnets and instance NICs. IPV4\_IPV6 is dual-stack with internal IPv6 only; WEKA itself still uses IPv4. | `string` | `"IPV4_ONLY"` | no |
 | <a name="input_labels_map"></a> [labels\_map](#input\_labels\_map) | A map of labels to assign the same metadata to all resources in the environment. Format: key:value. | `map(string)` | `{}` | no |
 | <a name="input_machine_type"></a> [machine\_type](#input\_machine\_type) | The virtual machine type (sku) to deploy | `string` | `"n2-standard-4"` | no |
+| <a name="input_module_version"></a> [module\_version](#input\_module\_version) | Release of the terraform-gcp-weka module that created the instance, reported to WEKA Home. | `string` | `""` | no |
 | <a name="input_network_project_id"></a> [network\_project\_id](#input\_network\_project\_id) | Network project id | `string` | `""` | no |
 | <a name="input_placement_policies"></a> [placement\_policies](#input\_placement\_policies) | Self links of the placement resource policies to attach to the instances. GCP supports at most one policy per instance. | `list(string)` | `[]` | no |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | Project id | `string` | n/a | yes |
