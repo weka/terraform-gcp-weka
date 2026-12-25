@@ -26,7 +26,8 @@ cloud-functions/
 │   ├── status/              # Check cluster status
 │   ├── tag_replacements/    # Label backends scale down couldn't deactivate for capacity; scale_up replaces them
 │   ├── terminate/           # Stop/terminate nodes
-│   └── terminate_cluster/   # Full cluster teardown
+│   ├── terminate_cluster/   # Full cluster teardown
+│   └── weka_home/           # Scale-up workflow step: snapshot of instances, cluster GUID and maintenance to WEKA Home (go-cloud-lib wekahome)
 ```
 
 ## Key Files

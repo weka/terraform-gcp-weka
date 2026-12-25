@@ -915,6 +915,12 @@ variable "weka_home_url" {
   default     = ""
 }
 
+variable "weka_home_reporting_enabled" {
+  type        = bool
+  default     = true
+  description = "Report the deployment's instances, cluster ID, module version and upcoming maintenance to WEKA Home every minute. WEKA relies on these reports to track the state of the cluster, so keep this true. Set it to false only when the deployment cannot reach WEKA Home at all, directly or through proxy_url."
+}
+
 variable "vm_username" {
   type        = string
   description = "The username provided as part of the output for automated use of Terraform. Replace with the user for SSH connection in case of custom image and automated use of outputs."

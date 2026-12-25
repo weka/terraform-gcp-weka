@@ -42,7 +42,8 @@ resource "google_compute_instance_template" "this" {
   })
 
   metadata = {
-    ssh-keys = "${var.vm_username}:${var.ssh_public_key}"
+    ssh-keys            = "${var.vm_username}:${var.ssh_public_key}"
+    weka_module_version = var.module_version
   }
 
   disk {

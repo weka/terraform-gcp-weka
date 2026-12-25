@@ -5,7 +5,7 @@ module "clients" {
   clients_use_dpdk             = var.clients_use_dpdk
   yum_repository_appstream_url = var.yum_repository_appstream_url
   yum_repository_baseos_url    = var.yum_repository_baseos_url
-  clients_name                 = "${var.prefix}-${var.cluster_name}-client"
+  clients_name                 = local.clients_name
   frontend_container_cores_num = var.clients_use_dpdk ? var.client_frontend_cores : 1
   machine_type                 = var.client_instance_type
   backend_lb_ip                = local.backend_lb_ip
@@ -22,6 +22,7 @@ module "clients" {
   nic_type                     = var.client_nic_type
   custom_data                  = var.clients_custom_data
   labels_map                   = var.labels_map
+  module_version               = local.module_release
   ip_stack_type                = var.ip_stack_type
   root_volume_size             = var.clients_root_volume_size
   weka_cgroups_mode            = var.clients_weka_cgroups_mode

@@ -25,9 +25,11 @@ import (
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/tag_replacements"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/terminate"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/terminate_cluster"
+	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/functions/weka_home"
 	clusterizeCommon "github.com/weka/go-cloud-lib/clusterize"
 	"github.com/weka/go-cloud-lib/protocol"
 	"github.com/weka/go-cloud-lib/scale_down"
+	"github.com/weka/go-cloud-lib/wekahome"
 )
 
 func respondWithErr(w http.ResponseWriter, err error, status int) {
@@ -57,7 +59,8 @@ func failedDecodingReqBody(w http.ResponseWriter, err error) {
 }
 
 type Protocol struct {
-	Protocol protocol.ProtocolGW `json:"protocol"`
+	Protocol    protocol.ProtocolGW `json:"protocol"`
+	ClusterGuid string              `json:"cluster_guid"`
 }
 
 func ClusterizeFinalization(w http.ResponseWriter, r *http.Request) {
@@ -82,7 +85,7 @@ func ClusterizeFinalization(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
-	err := clusterize_finalization.ClusterizeFinalization(ctx, project, zone, instanceGroup, bucket, stateObject, vmProtocol.Protocol)
+	err := clusterize_finalization.ClusterizeFinalization(ctx, project, zone, instanceGroup, bucket, stateObject, vmProtocol.Protocol, vmProtocol.ClusterGuid)
 
 	if err != nil {
 		log.Error().Err(err).Send()
@@ -123,6 +126,8 @@ func CloudInternal(w http.ResponseWriter, r *http.Request) {
 		ScaleUp(w, r)
 	case "tag_replacements":
 		TagReplacements(w, r)
+	case "report_weka_home":
+		ReportWekaHome(w, r)
 	default:
 		respondWithText(w, "Unknown action: %s", action)
 	}
@@ -610,6 +615,47 @@ func TagReplacements(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respondWithText(w, "instances to replace (%d): [%s]", len(tagged), strings.Join(tagged, ","))
+}
+
+func ReportWekaHome(w http.ResponseWriter, r *http.Request) {
+	cfg := weka_home.Config{
+		Project:                 os.Getenv("PROJECT"),
+		Zone:                    os.Getenv("ZONE"),
+		Region:                  os.Getenv("REGION"),
+		ClusterName:             os.Getenv("CLUSTER_NAME"),
+		Bucket:                  os.Getenv("BUCKET"),
+		StateObject:             os.Getenv("STATE_OBJ_NAME"),
+		SecretId:                os.Getenv("WEKA_HOME_SECRET_ID"),
+		ModuleVersion:           os.Getenv("MODULE_VERSION"),
+		BaseUrl:                 os.Getenv("WEKA_HOME_URL"),
+		ProxyUrl:                os.Getenv("PROXY_URL"),
+		InstanceGroup:           os.Getenv("INSTANCE_GROUP"),
+		UsernameId:              os.Getenv("USER_NAME_ID"),
+		DeploymentPasswordId:    os.Getenv("DEPLOYMENT_PASSWORD_ID"),
+		AdminPasswordId:         os.Getenv("ADMIN_PASSWORD_ID"),
+		ClientsName:             os.Getenv("CLIENTS_NAME"),
+		DataServicesName:        os.Getenv("DATA_SERVICES_NAME"),
+		NfsProtocolGatewaysName: os.Getenv("NFS_PROTOCOL_GATEWAYS_NAME"),
+		SmbProtocolGatewaysName: os.Getenv("SMB_PROTOCOL_GATEWAYS_NAME"),
+		S3ProtocolGatewaysName:  os.Getenv("S3_PROTOCOL_GATEWAYS_NAME"),
+	}
+	if cfg.SecretId == "" {
+		respondWithText(w, "weka home reporting is disabled")
+		return
+	}
+
+	err := weka_home.Report(r.Context(), cfg)
+	if errors.Is(err, wekahome.ErrEmptySnapshot) {
+		respondWithText(w, "no instances to report to weka home yet")
+		return
+	}
+	if err != nil {
+		err = fmt.Errorf("failed reporting to weka home: %w", err)
+		log.Error().Err(err).Send()
+		respondWithErr(w, err, http.StatusBadRequest)
+		return
+	}
+	respondWithText(w, "reported to weka home")
 }
 
 func Transient(w http.ResponseWriter, r *http.Request) {
