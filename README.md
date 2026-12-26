@@ -322,6 +322,7 @@ set_shared_vpc_peering = true
 | [google_secret_manager_secret.secret_weka_password](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret) | resource |
 | [google_secret_manager_secret.secret_weka_username](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret) | resource |
 | [google_secret_manager_secret.weka_deployment_password](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret) | resource |
+| [google_secret_manager_secret.weka_home](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret) | resource |
 | [google_secret_manager_secret_version.password_secret_key](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret_version) | resource |
 | [google_secret_manager_secret_version.token_secret_key](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret_version) | resource |
 | [google_secret_manager_secret_version.user_secret_key](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret_version) | resource |
@@ -471,6 +472,7 @@ set_shared_vpc_peering = true
 | <a name="input_vpcs_range_to_peer_to_deployment_vpc"></a> [vpcs\_range\_to\_peer\_to\_deployment\_vpc](#input\_vpcs\_range\_to\_peer\_to\_deployment\_vpc) | The list of VPC ranges to peer in CIDR format. | `list(string)` | `[]` | no |
 | <a name="input_vpcs_to_peer_to_deployment_vpc"></a> [vpcs\_to\_peer\_to\_deployment\_vpc](#input\_vpcs\_to\_peer\_to\_deployment\_vpc) | The list of VPC names to peer. | `list(string)` | `[]` | no |
 | <a name="input_weka_cgroups_mode"></a> [weka\_cgroups\_mode](#input\_weka\_cgroups\_mode) | Weka cgroups mode, valid values are 'auto' and 'force\_v2' | `string` | `"auto"` | no |
+| <a name="input_weka_home_reporting_enabled"></a> [weka\_home\_reporting\_enabled](#input\_weka\_home\_reporting\_enabled) | Report the deployment's instances, cluster ID, module version and upcoming maintenance to WEKA Home every minute. WEKA relies on these reports to track the state of the cluster, so keep this true. Set it to false only when the deployment cannot reach WEKA Home at all, directly or through proxy\_url. | `bool` | `true` | no |
 | <a name="input_weka_home_url"></a> [weka\_home\_url](#input\_weka\_home\_url) | The URL for WEKA Home. | `string` | `""` | no |
 | <a name="input_weka_tar_bucket_name"></a> [weka\_tar\_bucket\_name](#input\_weka\_tar\_bucket\_name) | The bucket name for the WEKA software tar file. | `string` | `""` | no |
 | <a name="input_weka_tar_project_id"></a> [weka\_tar\_project\_id](#input\_weka\_tar\_project\_id) | The project ID for the WEKA software tar file. | `string` | `""` | no |
