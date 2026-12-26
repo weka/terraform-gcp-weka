@@ -271,19 +271,32 @@ func GetPostClusterCreationScript(clusterizationTarget, nvmesNum int) string {
 	template := `
 	DRIVE_PROCESSES=%d # UDP and DPDK
 	NVMES_PER_MACHINE=%d
-	function wait_for_apply_completion() {
-		# wait for some process to be DOWN
-		while ! weka cluster process 2>/dev/null | grep -q DOWN; do
-			echo "Waiting for apply to start"
-			sleep 1
-		done
+	function drive_process_starts() {
+		weka cluster process -J 2>/dev/null | jq -c '[.[] | select(.container_name == "drives0") | {status, started: ((((.up_since // "")[0:19] + "Z") | fromdateiso8601?) // 0)}]' 2>/dev/null
+	}
 
-		# while loop until all processes are UP
-		count=0
-		while [ $count -lt $DRIVE_PROCESSES ]; do
-			echo "Waiting for apply to finish"
-			sleep 1
-			count=$(weka cluster process | grep drives0 | grep UP | wc -l || true)
+	function apply_drive_containers() {
+		# a restart can finish between two polls, so wait for each drive process to come UP with a start newer than any before the apply instead of watching for DOWN
+		started_before=""
+		for attempt in $(seq 1 12); do
+			started_before=$(drive_process_starts | jq '[.[].started] | max // empty' 2>/dev/null)
+			[ -n "$started_before" ] && break
+			sleep 5
+		done
+		# with no baseline, clock skew can only make the wait time out, never accept processes that did not restart
+		started_before=${started_before:-$(date -u +%%s)}
+		weka cluster container apply -f --all
+		deadline=$((SECONDS + 900))
+		while true; do
+			count=$(drive_process_starts | jq --argjson since "$started_before" '[.[] | select(.status == "UP" and .started > $since)] | length' 2>/dev/null)
+			count=${count:-0}
+			[ "$count" -ge $DRIVE_PROCESSES ] && return 0
+			if [ $SECONDS -ge $deadline ]; then
+				report "{\"hostname\": \"$HOSTNAME\", \"type\": \"error\", \"message\": \"Only $count of $DRIVE_PROCESSES drive processes restarted and came UP within 15 minutes of container apply\"}"
+				return 1
+			fi
+			echo "Waiting for apply to finish: $count of $DRIVE_PROCESSES drive processes restarted and UP"
+			sleep 5
 		done
 	}
 
@@ -295,11 +308,9 @@ func GetPostClusterCreationScript(clusterizationTarget, nvmesNum int) string {
 	echo "Running disks override"
 	weka debug override add --key override_max_disks_in_node --value 32
 	weka cluster container | grep drives0 | awk '{print $1}' | xargs -IH weka cluster container dedicate H off
-	weka cluster container apply -f --all
-	wait_for_apply_completion
+	apply_drive_containers || return 1
 	weka cluster container | grep drives0 | awk '{print $1}' | xargs -IH weka cluster container dedicate H on
-	weka cluster container apply -f --all
-	wait_for_apply_completion
+	apply_drive_containers
 	`
 	return fmt.Sprintf(
 		dedent.Dedent(template), clusterizationTarget*2, nvmesNum,
