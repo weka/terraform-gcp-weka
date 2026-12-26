@@ -17,3 +17,12 @@ repos:
       args:
         - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
       exclude: ^ci\/deployment\/
+
+- repo: local
+  hooks:
+    - id: go-vet
+      name: go vet (cloud-functions)
+      language: system
+      entry: bash -c 'cd cloud-functions && go vet ./...'
+      files: ^cloud-functions/.*\.go$
+      pass_filenames: false
