@@ -116,7 +116,7 @@ func NFSClusterize(ctx context.Context, p ClusterizationParams) (clusterizeScrip
 	}
 
 	msg := fmt.Sprintf("This (%s) is nfs instance %d/%d that is ready for joining the interface group", p.Vm.Name, len(state.Instances), nfsProtocolgwsNum)
-	log.Info().Msgf(msg)
+	log.Info().Msg(msg)
 	if len(state.Instances) != nfsProtocolgwsNum {
 		clusterizeScript = cloudCommon.GetScriptWithReport(msg, reportFunction, p.Vm.Protocol)
 		return
@@ -183,7 +183,7 @@ func Clusterize(ctx context.Context, p ClusterizationParams) (clusterizeScript s
 	}
 
 	msg := fmt.Sprintf("This (%s) is instance %d/%d that is ready for clusterization", p.Vm.Name, len(state.Instances), state.ClusterizationTarget)
-	log.Info().Msgf(msg)
+	log.Info().Msg(msg)
 	if len(state.Instances) != p.Cluster.ClusterizationTarget {
 		clusterizeScript = cloudCommon.GetScriptWithReport(msg, reportFunction, p.Vm.Protocol)
 		return
