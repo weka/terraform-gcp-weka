@@ -13,11 +13,12 @@ A change is in scope only if the requested fix does not work without it.
 Run `/simplify` once the change is complete and working. Not after each edit —
 after the change as a whole.
 
-Then make sure `pre-commit run -a` passes. `terraform_fmt` and `terraform_tflint`
-are the only checks that run on a PR (`.github/workflows/tf-style-checks.yaml`);
-the `terraform apply` job in `workflow.yaml` is gated behind `if: false`, so
-nothing deploys the change to prove it works. Anything beyond fmt and lint is on
-you to verify.
+Then make sure `pre-commit run -a` passes. Its hooks — `terraform_fmt`,
+`terraform_tflint` and `go vet` on `cloud-functions/` — are the only checks that
+run on a PR (`.github/workflows/tf-style-checks.yaml`); the `terraform apply` job
+in `workflow.yaml` is gated behind `if: false`, so nothing deploys the change to
+prove it works, and nothing runs `go test`. Anything beyond fmt, lint and vet is
+on you to verify.
 
 ## Commit messages
 
