@@ -6,6 +6,7 @@ data "google_compute_subnetwork" "this" {
 }
 
 locals {
+  labels = merge(var.labels_map, { goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh" })
   # a specific reservation is pinned to one machine shape, so instances with no name of their own are
   # left with no affinity rather than pointed at another consumer's reservation
   reservation_affinity_type = (
@@ -102,9 +103,7 @@ resource "google_compute_instance" "this" {
       }
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels = local.labels
   lifecycle {
     # a new default image must not replace running clients; only newly created ones pick it up
     ignore_changes = [network_interface, metadata_startup_script, boot_disk[0].initialize_params[0].image, metadata["weka_module_version"]]

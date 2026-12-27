@@ -1,4 +1,5 @@
 locals {
+  labels                    = merge(var.labels_map, { goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh" })
   subnets_number            = length(var.subnets) > 0 ? length(var.subnets) : length(var.subnets_range)
   network_project_id        = var.network_project_id != "" ? var.network_project_id : var.project_id
   project_id_list           = concat([var.project_id], [var.network_project_id])
@@ -416,9 +417,7 @@ resource "google_dns_managed_zone" "private_zone" {
       network_url = local.network_self_link
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.project_dns]
 }
 
@@ -481,10 +480,8 @@ resource "google_compute_global_forwarding_rule" "apis_forwarding_rule" {
   network               = local.network_self_link
   ip_address            = google_compute_global_address.apis_ip[0].id
   load_balancing_scheme = ""
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
-  depends_on = [google_compute_global_address.apis_ip]
+  labels                = local.labels
+  depends_on            = [google_compute_global_address.apis_ip]
 }
 
 resource "google_compute_global_forwarding_rule" "vpcsc_forwarding_rule" {
@@ -495,10 +492,8 @@ resource "google_compute_global_forwarding_rule" "vpcsc_forwarding_rule" {
   network               = local.network_self_link
   ip_address            = google_compute_global_address.vpcsc_ip[0].id
   load_balancing_scheme = ""
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
-  depends_on = [google_compute_global_address.vpcsc_ip]
+  labels                = local.labels
+  depends_on            = [google_compute_global_address.vpcsc_ip]
 }
 
 resource "google_compute_firewall" "allow_endpoint_sg" {
@@ -528,9 +523,7 @@ resource "google_dns_managed_zone" "cloud_run_zone" {
       network_url = local.network_self_link
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.project_dns, google_compute_network.vpc_network]
 }
 
@@ -558,9 +551,7 @@ resource "google_dns_managed_zone" "googleapis_zone" {
       network_url = local.network_self_link
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.project_dns, google_compute_network.vpc_network]
 }
 

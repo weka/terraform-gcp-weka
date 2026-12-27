@@ -48,7 +48,7 @@ resource "google_cloud_run_v2_service" "cloud_internal" {
     }
   }
   labels = {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+    goog-partner-solution = local.partner_solution_id
   }
   depends_on = [module.network, module.worker_pool, module.shared_vpc_peering, module.peering, google_project_service.run_api]
 }
@@ -98,7 +98,7 @@ resource "google_cloud_run_v2_service" "scale_down" {
     }
   }
   labels = {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+    goog-partner-solution = local.partner_solution_id
   }
   depends_on = [module.network, module.worker_pool, module.shared_vpc_peering, google_project_service.run_api]
 }
@@ -157,7 +157,7 @@ resource "google_cloud_run_v2_service" "status" {
     }
   }
   labels = {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+    goog-partner-solution = local.partner_solution_id
   }
   depends_on = [module.network, module.worker_pool, module.shared_vpc_peering, google_project_service.run_api]
 }
