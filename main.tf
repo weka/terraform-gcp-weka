@@ -1,5 +1,6 @@
 locals {
   partner_solution_id = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+  labels              = merge(var.labels_map, { goog-partner-solution = local.partner_solution_id })
 }
 
 # ======================== bucket ============================
@@ -8,9 +9,7 @@ resource "google_storage_bucket" "weka_deployment" {
   name                        = "${var.prefix}-${var.cluster_name}-${var.project_id}"
   location                    = var.region
   uniform_bucket_level_access = true
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels                      = local.labels
   lifecycle {
     precondition {
       condition     = length(var.prefix) + length(var.cluster_name) + length(var.project_id) <= 63
@@ -147,9 +146,8 @@ resource "google_compute_instance_template" "this" {
   resource_policies = local.placement_policies
 
   tags = ["${var.prefix}-${var.cluster_name}-backends", "allow-health-check", "backends", "all-apis"]
-  labels = merge(var.labels_map, {
-    weka_cluster_name     = var.cluster_name
-    goog-partner-solution = local.partner_solution_id
+  labels = merge(local.labels, {
+    weka_cluster_name = var.cluster_name
   })
   service_account {
     email  = local.sa_email
