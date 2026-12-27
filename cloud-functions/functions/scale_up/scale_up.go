@@ -2,12 +2,15 @@ package scale_up
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	compute "cloud.google.com/go/compute/apiv1"
 	"cloud.google.com/go/compute/apiv1/computepb"
 	"cloud.google.com/go/storage"
+	"github.com/googleapis/gax-go/v2/apierror"
 	"github.com/lithammer/dedent"
 	"github.com/rs/zerolog/log"
 	"github.com/weka/gcp-tf/modules/deploy_weka/cloud-functions/common"
@@ -18,6 +21,10 @@ import (
 	"github.com/weka/go-cloud-lib/protocol"
 	"google.golang.org/protobuf/proto"
 )
+
+// ErrTemplateNotFound is returned for the NFS gateway template on a new deployment: Terraform creates it after the
+// cloud function, so the first scale-up runs can start before it exists
+var ErrTemplateNotFound = errors.New("instance template not found")
 
 func getInstanceTemplateByName(ctx context.Context, project, templateName string) (*computepb.InstanceTemplate, error) {
 	instanceTemplatesClient, err := compute.NewInstanceTemplatesRESTClient(ctx)
@@ -193,6 +200,10 @@ func CreateNFSInstance(ctx context.Context, project, zone, templateName, resourc
 
 	instanceTemplate, err := getInstanceTemplateByName(ctx, project, templateName)
 	if err != nil {
+		var apiErr *apierror.APIError
+		if errors.As(err, &apiErr) && apiErr.HTTPCode() == http.StatusNotFound {
+			return fmt.Errorf("%w: %s", ErrTemplateNotFound, templateName)
+		}
 		log.Error().Msgf("Failed to get instance template (project=%s, template=%s): %s", project, templateName, err)
 		return
 	}
