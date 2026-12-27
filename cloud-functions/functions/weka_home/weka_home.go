@@ -32,6 +32,7 @@ type Config struct {
 	ModuleVersion string
 	BaseUrl       string
 	ProxyUrl      string
+	PartnerId     string
 
 	InstanceGroup        string
 	UsernameId           string
@@ -84,6 +85,7 @@ func Report(ctx context.Context, cfg Config) error {
 		Provider:         "gcp",
 		Region:           cfg.Region,
 		Zone:             cfg.Zone,
+		PartnerId:        cfg.PartnerId,
 		ClusterId:        clusterGuid(ctx, cfg),
 	}
 

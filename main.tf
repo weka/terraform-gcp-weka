@@ -1,3 +1,7 @@
+locals {
+  partner_solution_id = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+}
+
 # ======================== bucket ============================
 resource "google_storage_bucket" "weka_deployment" {
   count                       = var.state_bucket_name == "" ? 1 : 0
@@ -145,7 +149,7 @@ resource "google_compute_instance_template" "this" {
   tags = ["${var.prefix}-${var.cluster_name}-backends", "allow-health-check", "backends", "all-apis"]
   labels = merge(var.labels_map, {
     weka_cluster_name     = var.cluster_name
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+    goog-partner-solution = local.partner_solution_id
   })
   service_account {
     email  = local.sa_email
