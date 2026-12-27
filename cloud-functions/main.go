@@ -534,7 +534,12 @@ func ScaleUp(w http.ResponseWriter, r *http.Request) {
 		for i := nfsGatewaysNumber; i < nfsDesiredSize; i++ {
 			instanceName := fmt.Sprintf("%s-%s%03d", nfsGatewaysName, currentTime, i)
 			log.Info().Msgf("creating new NFS instance: %s", instanceName)
-			if err := scale_up.CreateNFSInstance(ctx, project, zone, nfsTemplateName, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl, moduleVersion); err != nil {
+			err := scale_up.CreateNFSInstance(ctx, project, zone, nfsTemplateName, resourcePolicy, instanceName, yumRepositoryBaseosUrl, yumRepositoryAppstreamUrl, proxyUrl, functionRootUrl, moduleVersion)
+			if errors.Is(err, scale_up.ErrTemplateNotFound) {
+				log.Warn().Err(err).Msg("skipping NFS gateways until their template exists")
+				break
+			}
+			if err != nil {
 				err = fmt.Errorf("instance %s creation failed %s", instanceName, err)
 				log.Error().Err(err).Send()
 				respondWithErr(w, err, http.StatusBadRequest)
