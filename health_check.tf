@@ -48,9 +48,7 @@ resource "google_compute_forwarding_rule" "google_compute_forwarding_rule" {
   network               = data.google_compute_network.this.self_link
   subnetwork            = local.lb_subnetwork
   ip_version            = local.lb_ip_version
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels                = local.labels
   lifecycle {
     ignore_changes = [network, subnetwork]
   }
@@ -110,9 +108,7 @@ resource "google_compute_forwarding_rule" "ui_forwarding_rule" {
   network               = data.google_compute_network.this.self_link
   subnetwork            = local.lb_subnetwork
   ip_version            = local.lb_ip_version
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels                = local.labels
   lifecycle {
     ignore_changes = [network, subnetwork]
   }
