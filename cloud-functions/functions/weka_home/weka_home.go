@@ -203,6 +203,7 @@ func toInstance(instance *computepb.Instance) wekahome.Instance {
 		InstanceId:        strconv.FormatUint(instance.GetId(), 10),
 		InstanceType:      path.Base(instance.GetMachineType()),
 		TfVersion:         metadataValue(instance, "weka_module_version"),
+		PartnerId:         instance.GetLabels()["goog-partner-solution"],
 		MaintenanceEvents: maintenanceEvents(instance),
 	}
 }
