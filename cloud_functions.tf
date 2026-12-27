@@ -87,6 +87,7 @@ locals {
     WEKA_HOME_URL = var.weka_home_url
     # for report_weka_home
     WEKA_HOME_SECRET_ID           = var.weka_home_reporting_enabled ? google_secret_manager_secret.weka_home[0].id : ""
+    PARTNER_ID                    = local.partner_solution_id
     CLIENTS_NAME                  = var.clients_number > 0 ? local.clients_name : ""
     DATA_SERVICES_NAME            = var.data_services_number > 0 ? local.data_services_name : ""
     NFS_PROTOCOL_GATEWAYS_NAME    = var.nfs_protocol_gateways_number > 0 ? local.gateways_name : ""

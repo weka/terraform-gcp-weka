@@ -629,6 +629,7 @@ func ReportWekaHome(w http.ResponseWriter, r *http.Request) {
 		ModuleVersion:           os.Getenv("MODULE_VERSION"),
 		BaseUrl:                 os.Getenv("WEKA_HOME_URL"),
 		ProxyUrl:                os.Getenv("PROXY_URL"),
+		PartnerId:               os.Getenv("PARTNER_ID"),
 		InstanceGroup:           os.Getenv("INSTANCE_GROUP"),
 		UsernameId:              os.Getenv("USER_NAME_ID"),
 		DeploymentPasswordId:    os.Getenv("DEPLOYMENT_PASSWORD_ID"),
