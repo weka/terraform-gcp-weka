@@ -37,9 +37,7 @@ resource "google_secret_manager_secret" "weka_deployment_password" {
       }
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.secret_manager]
 }
 
@@ -53,9 +51,7 @@ resource "google_secret_manager_secret" "secret_weka_username" {
       }
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.secret_manager]
 }
 
@@ -82,9 +78,7 @@ resource "google_secret_manager_secret" "weka_home" {
       }
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.secret_manager]
 }
 
@@ -99,9 +93,7 @@ resource "google_secret_manager_secret" "secret_token" {
       }
     }
   }
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels     = local.labels
   depends_on = [google_project_service.secret_manager]
 }
 

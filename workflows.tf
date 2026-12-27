@@ -70,9 +70,7 @@ resource "google_workflows_workflow" "scale_down" {
   - returnOutput:
       return: $${TransientResult}
 EOF
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels              = local.labels
   depends_on = [
     google_project_service.workflows,
     google_cloudfunctions2_function.scale_down_function, google_cloudfunctions2_function.cloud_internal_function,
@@ -81,10 +79,8 @@ EOF
 }
 
 resource "google_pubsub_topic" "scale_down_trigger_topic" {
-  name = "${var.prefix}-${var.cluster_name}-scale-down"
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  name   = "${var.prefix}-${var.cluster_name}-scale-down"
+  labels = local.labels
 }
 
 # needed for google_eventarc_trigger
@@ -112,10 +108,8 @@ resource "google_eventarc_trigger" "scale_down_trigger" {
   }
 
   service_account = local.sa_email
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
-  depends_on = [google_workflows_workflow.scale_down, google_pubsub_topic.scale_down_trigger_topic]
+  labels          = local.labels
+  depends_on      = [google_workflows_workflow.scale_down, google_pubsub_topic.scale_down_trigger_topic]
 }
 
 resource "google_cloud_scheduler_job" "scale_down_job" {
@@ -170,17 +164,13 @@ resource "google_workflows_workflow" "scale_up" {
   - returnOutput:
       return: $${ScaleUpResult}
 EOF
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
-  depends_on = [google_project_service.workflows, google_cloudfunctions2_function.cloud_internal_function, google_cloud_run_v2_service.cloud_internal]
+  labels              = local.labels
+  depends_on          = [google_project_service.workflows, google_cloudfunctions2_function.cloud_internal_function, google_cloud_run_v2_service.cloud_internal]
 }
 
 resource "google_pubsub_topic" "scale_up_trigger_topic" {
-  name = "${var.prefix}-${var.cluster_name}-scale-up"
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  name   = "${var.prefix}-${var.cluster_name}-scale-up"
+  labels = local.labels
 }
 
 resource "google_eventarc_trigger" "scale_up_trigger" {
@@ -201,10 +191,8 @@ resource "google_eventarc_trigger" "scale_up_trigger" {
   }
 
   service_account = local.sa_email
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
-  depends_on = [google_workflows_workflow.scale_up, google_pubsub_topic.scale_up_trigger_topic]
+  labels          = local.labels
+  depends_on      = [google_workflows_workflow.scale_up, google_pubsub_topic.scale_up_trigger_topic]
 }
 
 resource "google_cloud_scheduler_job" "scale_up_job" {

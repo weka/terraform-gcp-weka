@@ -6,6 +6,7 @@ data "google_compute_subnetwork" "this" {
 }
 
 locals {
+  labels = merge(var.labels_map, { goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh" })
   # a specific reservation is pinned to one machine shape, so instances with no name of their own are
   # left with no affinity rather than pointed at another consumer's reservation
   reservation_affinity_type = (
@@ -35,10 +36,9 @@ resource "google_compute_instance_template" "this" {
   metadata_startup_script = local.init_script
   resource_policies       = var.placement_policies
 
-  labels = merge(var.labels_map, {
-    weka_data_services    = var.data_services_name
-    weka_hostgroup_type   = "data-services"
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
+  labels = merge(local.labels, {
+    weka_data_services  = var.data_services_name
+    weka_hostgroup_type = "data-services"
   })
 
   metadata = {
@@ -130,9 +130,7 @@ resource "google_compute_instance_from_template" "this" {
   metadata_startup_script = google_compute_instance_template.this.metadata_startup_script
   can_ip_forward          = false
   depends_on              = [google_compute_instance_template.this]
-  labels = merge(var.labels_map, {
-    goog-partner-solution = "isol_plb32_0014m00001h34hnqai_by7vmugtismizv6y46toim6jigajtrwh"
-  })
+  labels                  = local.labels
   lifecycle {
     ignore_changes = all
   }
