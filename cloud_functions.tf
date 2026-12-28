@@ -31,6 +31,9 @@ locals {
   domain_name                            = split("@", local.user_email)[1]
   cloud_function_invoker_allowed_members = endswith(local.user_email, "gserviceaccount.com") ? concat(["serviceAccount:${local.user_email}", "serviceAccount:${local.sa_email}"]) : concat(["domain:${local.domain_name}", "serviceAccount:${local.sa_email}"])
 
+  # Keep every value known at plan time, hence ids built from configured names: when one is unknown, the
+  # google provider plans this map with only LOG_EXECUTION_ID and the apply fails with "Provider produced
+  # inconsistent final plan" (https://github.com/GoogleCloudPlatform/magic-modules/pull/21328).
   cloud_internal_function_environment = {
     PROJECT             = var.project_id
     ZONE                = var.zone
@@ -76,7 +79,7 @@ locals {
     # for scale_up
     YUM_REPOSITORY_BASEOS_URL    = var.yum_repository_baseos_url
     YUM_REPOSITORY_APPSTREAM_URL = var.yum_repository_appstream_url
-    BACKEND_TEMPLATE             = google_compute_instance_template.this.id
+    BACKEND_TEMPLATE             = "projects/${var.project_id}/global/instanceTemplates/${google_compute_instance_template.this.name}"
     MODULE_VERSION               = local.module_version
     RESOURCE_POLICY              = local.placement_policy_self_link
     MAX_CONCURRENT_REPLACEMENTS  = var.max_concurrent_replacements
@@ -86,7 +89,7 @@ locals {
     PROXY_URL     = var.proxy_url
     WEKA_HOME_URL = var.weka_home_url
     # for report_weka_home
-    WEKA_HOME_SECRET_ID           = var.weka_home_reporting_enabled ? google_secret_manager_secret.weka_home[0].id : ""
+    WEKA_HOME_SECRET_ID           = var.weka_home_reporting_enabled ? "projects/${var.project_id}/secrets/${google_secret_manager_secret.weka_home[0].secret_id}" : ""
     PARTNER_ID                    = local.partner_solution_id
     CLIENTS_NAME                  = var.clients_number > 0 ? local.clients_name : ""
     DATA_SERVICES_NAME            = var.data_services_number > 0 ? local.data_services_name : ""
