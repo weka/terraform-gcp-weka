@@ -20,9 +20,18 @@ then
       exit 1
 fi
 
+git fetch --tags origin
+previous_tag=$(git describe --tags --abbrev=0 HEAD)
+# "chore: release v" is the commit create_new_release_branch.sh makes: keep the two in step
+notes=$(git log --no-merges --format='- %s' "$previous_tag..HEAD" \
+      | sed -e '/^- terraform-docs: automated action$/d' -e '/^- chore: release v/d')
+if [ -z "$notes" ]
+then
+      echo "No commits since $previous_tag: nothing to release"
+      exit 1
+fi
+
 git tag "$new_tag"
 git push origin "$new_tag"
 
-message="Fill release notes here."
-
-gh release create "$new_tag" --draft --title "$new_tag" --notes "- $message"
+gh release create "$new_tag" --draft --title "$new_tag" --notes "$notes"
